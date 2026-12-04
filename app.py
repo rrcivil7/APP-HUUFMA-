@@ -2023,25 +2023,34 @@ elif pagina == "🧪 Extrator de Exames":
         )
         gerar_ex = st.button("Extrair e Formatar Exames", type="primary", use_container_width=True)
 
-    if gerar_ex:
+if gerar_ex:
         if not texto_exames.strip() and not arquivos_exames:
             st.warning("Envie pelo menos um arquivo de exame ou cole o texto bruto.")
         else:
             prompt = (
-                "Extraia TODOS os resultados dos exames em formato compacto pronto para colar no AGHU, ordenados do mais antigo para o mais recente.\n"
-                "Agrupe por data: - DD/MM/AAAA: HB | HT | VCM | HCM | RDW | LEUCO (NEUTR % / LINF %) | PLAQ | CR | UREIA | TFG | NA | K | MG | CAI | P | TP (INR) | TTPA (REL) | PCR | TGO | TGP | BT (BD / BI)...\n"
-                "Texto puro apenas (sem Markdown).\n\n"
-                f"TEXTO:\n{texto_exames}"
+                "Você é um assistente médico do HU-UFMA extraindo resultados de exames para evolução no AGHU.\n"
+                "Extraia TODOS os resultados presentes nos arquivos/texto, ordenados do mais antigo para o mais recente, "
+                "seguindo RIGOROSAMENTE o formato e as abreviações dos exemplos abaixo (1 linha por data/exame, separado por ' / ', sem Markdown):\n\n"
+                "EXEMPLOS OBRIGATÓRIOS DE SAÍDA:\n"
+                "- ECOTT (27/11/26): FE 56% / Septo 8 / PP 6 / VE 50 / AE 38 (vol 22) / Ao 28 / PSAP 29 / TAPSE 18 / Função sistólica biventricular preservada, apesar de acinesia no terço médio da parede ínferolateral e hipocontratilidade no terço médiobasal da parede ínferosseptal; disfunção diastólica do VE discreta; insuficiência mitral discreta; refluxo tricúspide mínimo.\n"
+                "- Lab (28/11/26) Hb 13,4 / Ht 38,4 / VCM 85 / HCM 30 / CHCM 35 / RDW 14,10 / Plaq 439.000 / Leuco 4.630 / TAP 76,9 / INR 1,18 / TTPA 27,0 (R 1,13) / TT 13,4 / Cr 1,00 / Ur 35 / Na 137 / K 3,7 / TGO 24 / TGP 37 / GGT 142 / FA 77 / BT 0,27 / BD 0,12 / BI 0,15 / Alb 3,0 / Glic jejum 135 / HbA1c 6,22 / CT 155 / HDL 40 / LDL 60,2 / VLDL 54,8 / TG 274 / AFP 1,5\n"
+                "- TC DE TORAX (25/11/26): DERRAME PLEURAL LEVE BILATERAL, PREDOMINANDO A ESQUERDA, ASSOCIADO A ATELECTASIA PASSIVA COM BRONCOGRAMA AEREO, NAO SENDO POSSIVEL EXCLUIR PROCESSO INFECCIOSO INICIAL. LEVE PNEUMOMEDIASTINO.\n\n"
+                "Regras obrigatórias:\n"
+                "- Use data no formato curto (DD/MM/AA).\n"
+                "- Para exames laboratoriais: inicie com '- Lab (DD/MM/AA) ' (sem dois pontos após a data) e liste todos os analitos encontrados separados por ' / ' usando as siglas padrão (Hb, Ht, VCM, HCM, CHCM, RDW, Plaq, Leuco, TAP, INR, TTPA (R ...), TT, Cr, Ur, TFG, Na, K, Mg, Cai, P, TGO, TGP, GGT, FA, BT, BD, BI, Alb, Glic jejum, HbA1c, CT, HDL, LDL, VLDL, TG, PCR, VHS, Troponina, BNP/NT-proBNP, TSH, T4L, EAS, etc.). Não omita nenhum resultado presente.\n"
+                "- Para ECOTT: inicie com '- ECOTT (DD/MM/AA): ', coloque as medidas (FE, Septo, PP, VE, AE (vol ...), Ao, PSAP, TAPSE) seguidas da conclusão resumida objetiva.\n"
+                "- Para exames de imagem e outros exames especializados (TC, RX, USG, RM, ECG, EDA, CATE, culturas): inicie com '- NOME DO EXAME EM CAIXA ALTA (DD/MM/AA): ' seguido da conclusão/achados principais em CAIXA ALTA.\n"
+                "- Entregue APENAS as linhas formatadas em texto puro (sem cabeçalhos extras, sem negrito **, sem bullet extra vazio no final).\n\n"
+                f"DADOS / LAUDOS ENVIADOS:\n{texto_exames}"
             )
             arquivos = ([(modelo_nome, modelo_bytes)] if modelo_nome and modelo_bytes else []) + [(f.name, f.getvalue()) for f in arquivos_exames or []]
-            with st.spinner("Extraindo resultados..."):
+            with st.spinner("Extraindo e resumindo exames..."):
                 try:
-                    st.session_state["out_exames"] = chamar_ia(api_key, prompt, arquivos)
+                    st.session_state["out_exames"] = chamar_ia(api_key, prompt, arquivos, temperature=0.1)
                 except Exception as e:
                     st.error(f"Erro: {e}")
 
     renderizar_saida_editavel("out_exames", "Exames Complementares", "exames_evolucao")
-
 
 # ---------------------------------------------------------------------------
 # MÓDULO 3: DOCUMENTOS ADMINISTRATIVOS
