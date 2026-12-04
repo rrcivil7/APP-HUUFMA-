@@ -2023,7 +2023,7 @@ elif pagina == "🧪 Extrator de Exames":
         )
         gerar_ex = st.button("Extrair e Formatar Exames", type="primary", use_container_width=True)
 
-if gerar_ex:
+    if gerar_ex:
         if not texto_exames.strip() and not arquivos_exames:
             st.warning("Envie pelo menos um arquivo de exame ou cole o texto bruto.")
         else:
@@ -2051,6 +2051,7 @@ if gerar_ex:
                     st.error(f"Erro: {e}")
 
     renderizar_saida_editavel("out_exames", "Exames Complementares", "exames_evolucao")
+
 
 # ---------------------------------------------------------------------------
 # MÓDULO 3: DOCUMENTOS ADMINISTRATIVOS
