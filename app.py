@@ -3475,7 +3475,13 @@ elif pagina == "🩺 Evoluções (CM / CC)":
                         st.toast(f"☁️ Leito {pac_ev_atual['leito']} atualizado com a evolução de hoje!")
                 except Exception as e:
                     st.error(f"Erro: {e}")
-
+renderizar_saida_editavel(
+        "out_evolucao",
+        f"Evolução - {setor_cabecalho}",
+        "evolucao_huufma",
+        api_key=api_key,
+        habilitar_atalhos_clinicos=True,
+    )
     
 elif pagina == "🧪 Extrator de Exames":
     consumir_prefill("_prefill_ex_texto", "inp_texto_exames")
