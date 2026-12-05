@@ -3724,6 +3724,10 @@ elif pagina == "🧪 Extrator de Exames":
             arquivos = ([(modelo_nome, modelo_bytes)] if modelo_nome and modelo_bytes else []) + [(f.name, f.getvalue()) for f in arquivos_exames or []]
             with st.spinner("Extraindo e resumindo exames..."):
                 try:
+                    out_ex = chamar_ia(api_key, prompt, arquivos, temperature=0.1)
+                    st.session_state["out_exames"] = out_ex
+                    registrar_historico("Extrator de Exames", "Exames Complementares", out_ex)
+                    pac_geral = st.session_state.get("paciente_ativo_geral")
                     pac_geral = st.session_state.get("paciente_ativo_geral")
                     if pac_geral:
                         pdb.atualizar_campos_paciente(pac_geral["id"], {"exames_recentes": out_ex})
