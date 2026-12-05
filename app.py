@@ -805,8 +805,8 @@ def legenda_cola_print():
 def aplicar_css_dinamico(prefs: dict):
     pal = PALETAS.get(prefs.get("paleta", "Azul HU-UFMA"), PALETAS["Azul HU-UFMA"])
     compacto = prefs.get("densidade") == "Compacta"
-    pad_top = "1.1rem" if compacto else "1.8rem"
-    hdr_pad = "0.95rem 1.25rem" if compacto else "1.25rem 1.55rem"
+    pad_top = "2.6rem" if compacto else "3.2rem"
+    hdr_pad = "1rem 1.25rem" if compacto else "1.25rem 1.5rem"
 
     css = textwrap.dedent(
         f"""<style>
@@ -834,27 +834,24 @@ footer {{
 .block-container {{
     padding-top: {pad_top};
     padding-bottom: 3.5rem;
-    max-width: 1160px;
+    max-width: 1220px;
 }}
 [data-testid="stVerticalBlockBorderWrapper"] {{
-    border-radius: 16px !important;
-    border: 1px solid var(--hu-border) !important;
-    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04) !important;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    border-radius: 14px !important;
+    border: 1.5px solid rgba(148, 163, 184, 0.38) !important;
+    background-color: rgba(148, 163, 184, 0.04) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08) !important;
 }}
 .hu-hero {{
     padding: {hdr_pad};
-    border-radius: 18px;
-    border: 1px solid var(--hu-border);
-    background: linear-gradient(120deg, var(--hu-soft-strong) 0%, var(--hu-soft) 50%, rgba(255,255,255,0.0) 100%);
-    margin-bottom: 1.25rem;
-    position: relative;
-    overflow: hidden;
-    box-shadow: 0 6px 22px var(--hu-glow);
+    border-radius: 16px;
+    border: 1.5px solid rgba(148, 163, 184, 0.42);
+    background: linear-gradient(120deg, var(--hu-soft-strong) 0%, rgba(148, 163, 184, 0.08) 100%);
+    margin-bottom: 1.1rem;
 }}
 .hu-hero-row {{
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 1rem;
     flex-wrap: wrap;
@@ -865,68 +862,69 @@ footer {{
     gap: 0.9rem;
 }}
 .hu-hero-icon {{
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
     background: var(--hu-primary);
     color: #FFFFFF;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.45rem;
+    font-size: 1.35rem;
     flex-shrink: 0;
-    box-shadow: 0 4px 12px var(--hu-glow);
 }}
 .hu-hero h2 {{
     margin: 0;
-    font-size: 1.45rem;
+    font-size: 1.38rem;
     font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+    line-height: 1.25;
 }}
 .hu-hero p {{
-    margin: 0.3rem 0 0 0;
-    opacity: 0.82;
-    font-size: 0.91rem;
-    line-height: 1.45;
+    margin: 0.25rem 0 0 0;
+    opacity: 0.88;
+    font-size: 0.9rem;
 }}
 .hu-badges {{
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
-    align-items: center;
 }}
 .hu-badge {{
     display: inline-flex;
     align-items: center;
-    padding: 0.22rem 0.68rem;
+    padding: 0.24rem 0.7rem;
     border-radius: 999px;
-    background: var(--hu-soft-strong);
-    border: 1px solid var(--hu-border);
-    color: var(--hu-primary);
+    background: var(--hu-primary);
+    color: #FFFFFF;
     font-size: 0.74rem;
     font-weight: 700;
+}}
+.hu-step-title {{
+    font-size: 0.95rem;
+    font-weight: 800;
     letter-spacing: 0.01em;
-    white-space: nowrap;
+    padding: 0.35rem 0.75rem;
+    border-left: 4px solid var(--hu-accent);
+    background: rgba(148, 163, 184, 0.12);
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 0.65rem;
 }}
 .hu-sidebar-brand {{
-    padding: 1rem 1rem 0.9rem 1rem;
-    border-radius: 16px;
+    padding: 0.95rem;
+    border-radius: 14px;
     background: linear-gradient(145deg, var(--hu-primary) 0%, var(--hu-accent) 100%);
     color: #FFFFFF;
-    margin-bottom: 0.9rem;
-    box-shadow: 0 6px 18px var(--hu-glow);
+    margin-bottom: 0.85rem;
 }}
 .hu-sidebar-brand h3 {{
     margin: 0;
-    font-size: 1.12rem;
+    font-size: 1.1rem;
     font-weight: 800;
     color: #FFFFFF;
-    letter-spacing: -0.01em;
 }}
 .hu-sidebar-brand span {{
     font-size: 0.78rem;
-    color: rgba(255, 255, 255, 0.88);
+    color: rgba(255, 255, 255, 0.92);
     display: block;
     margin-top: 0.2rem;
 }}
@@ -934,142 +932,57 @@ footer {{
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem;
-    margin-top: 0.6rem;
+    margin-top: 0.55rem;
 }}
 .hu-pill {{
     font-size: 0.7rem;
     font-weight: 600;
-    padding: 0.16rem 0.52rem;
+    padding: 0.15rem 0.5rem;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.22);
     color: #FFFFFF;
-    border: 1px solid rgba(255, 255, 255, 0.28);
 }}
 [data-testid="stSidebar"] [role="radiogroup"] {{
-    gap: 0.32rem;
+    gap: 0.35rem;
 }}
 [data-testid="stSidebar"] [role="radiogroup"] label {{
-    padding: 0.52rem 0.78rem;
-    border-radius: 11px;
-    border: 1px solid transparent;
-    transition: all 0.16s ease;
+    padding: 0.55rem 0.8rem;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
     margin-bottom: 0 !important;
     width: 100%;
 }}
-[data-testid="stSidebar"] [role="radiogroup"] label:hover {{
-    background: var(--hu-soft);
-    border-color: var(--hu-border);
-}}
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
     background: var(--hu-soft-strong);
-    border: 1px solid var(--hu-border);
-    border-left: 4px solid var(--hu-primary);
+    border: 1.5px solid var(--hu-accent);
+    border-left: 5px solid var(--hu-accent);
     font-weight: 700;
 }}
 [data-testid="stSidebar"] [data-baseweb="radio"] > div:first-child,
 [data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {{
     display: none !important;
 }}
-[data-baseweb="radio"] input:checked + div,
-[data-baseweb="checkbox"] input:checked + div {{
-    background-color: var(--hu-primary) !important;
-    border-color: var(--hu-primary) !important;
-}}
-.stTabs [data-baseweb="tab-list"] {{
-    gap: 0.45rem;
-    border-bottom: 1px solid var(--hu-border);
-}}
-.stTabs [data-baseweb="tab"] {{
-    border-radius: 10px 10px 0 0;
-    padding: 0.5rem 1rem;
-    font-weight: 600;
-}}
-.stTabs [aria-selected="true"] {{
-    color: var(--hu-primary) !important;
-    background: var(--hu-soft) !important;
-}}
-.stTabs [data-baseweb="tab-highlight"] {{
-    background-color: var(--hu-primary) !important;
-}}
 textarea, input[type="text"] {{
-    border-radius: 11px !important;
+    border-radius: 10px !important;
+    border: 1.5px solid rgba(148, 163, 184, 0.42) !important;
 }}
 [data-testid="stFileUploaderDropzone"] {{
-    border-radius: 13px !important;
-    border: 1.5px dashed var(--hu-border) !important;
-    background: var(--hu-soft) !important;
-    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    border-radius: 12px !important;
+    border: 1.5px dashed rgba(148, 163, 184, 0.55) !important;
+    background: rgba(148, 163, 184, 0.08) !important;
 }}
 div.stButton > button[kind="primary"] {{
     background: linear-gradient(135deg, var(--hu-primary) 0%, var(--hu-accent) 100%);
     border: none;
     color: #FFFFFF;
-    border-radius: 11px;
+    border-radius: 10px;
     font-weight: 700;
-    padding: 0.62rem 1.1rem;
-    box-shadow: 0 4px 12px var(--hu-glow);
-    transition: all 0.16s ease;
-}}
-div.stButton > button[kind="primary"]:hover {{
-    filter: brightness(1.06);
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px var(--hu-glow);
+    padding: 0.65rem 1.1rem;
 }}
 div.stButton > button[kind="secondary"] {{
     border-radius: 10px;
     font-weight: 600;
-    border: 1px solid var(--hu-border);
-    transition: all 0.15s ease;
-}}
-div.stButton > button[kind="secondary"]:hover {{
-    border-color: var(--hu-primary);
-    background: var(--hu-soft);
-}}
-div.stDownloadButton > button {{
-    border-radius: 10px;
-    font-weight: 600;
-}}
-.cop-card {{
-    border-radius: 14px;
-    padding: 0.9rem 1rem;
-    border: 1.5px solid var(--hu-border);
-    background: var(--hu-soft);
-    min-height: 132px;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    margin-bottom: 0.5rem;
-    box-sizing: border-box;
-    transition: all 0.15s ease;
-}}
-.cop-card-active {{
-    border: 2px solid var(--hu-primary);
-    background: var(--hu-soft-strong);
-    box-shadow: 0 5px 16px var(--hu-glow);
-}}
-.cop-card-title {{
-    font-weight: 700;
-    font-size: 0.94rem;
-    margin-bottom: 0.35rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.4rem;
-}}
-.cop-card-desc {{
-    font-size: 0.81rem;
-    opacity: 0.86;
-    line-height: 1.44;
-    margin: 0;
-}}
-.cop-active-banner {{
-    padding: 0.85rem 1.05rem;
-    border-radius: 12px;
-    border-left: 4px solid var(--hu-primary);
-    background: var(--hu-soft);
-    margin-bottom: 0.85rem;
-    font-size: 0.86rem;
-    line-height: 1.55;
+    border: 1.5px solid rgba(148, 163, 184, 0.42);
 }}
 </style>"""
     )
@@ -3241,8 +3154,10 @@ if pagina == "🛏️ Meus Pacientes":
                     with ac1:
                         if st.button("🩺 Evoluir Hoje", key=f"go_ev_{pid}", type="primary", use_container_width=True):
                             st.session_state["paciente_ativo_ev"] = pac
-                            st.session_state["paciente_ativo_rascunho"] = st.session_state[rasc_key]
-                            navegar_com_dados("🩺 Evoluções (CM / CC)", "_prefill_ev_dados", contexto_pac)
+                            st.session_state["_prefill_ev_ref"] = pac.get("ultima_evolucao", "")
+                            st.session_state["_prefill_ev_hoje"] = st.session_state[rasc_key]
+                            st.session_state["_ir_para_modulo"] = "🩺 Evoluções (CM / CC)"
+                            st.rerun()
                     with ac2:
                         if st.button("💊 Receituário", key=f"go_rec_{pid}", use_container_width=True):
                             st.session_state["paciente_ativo_geral"] = pac
@@ -3259,241 +3174,213 @@ if pagina == "🛏️ Meus Pacientes":
                         if st.button("🧠 Copiloto IA", key=f"go_cop_{pid}", use_container_width=True):
                             st.session_state["paciente_ativo_geral"] = pac
                             navegar_com_dados("🧠 Copiloto Clínico IA", "_prefill_copiloto", contexto_pac)
-
 elif pagina == "🩺 Evoluções (CM / CC)":
-    consumir_prefill("_prefill_ev_dados", "inp_dados_clinicos")
+    consumir_prefill("_prefill_ev_ref", "inp_ev_referencia")
+    consumir_prefill("_prefill_ev_hoje", "inp_ev_novidades")
 
     cabecalho_modulo(
         "🩺",
-        "Evoluções de Enfermaria",
-        "Consolide a evolução completa para o AGHU ou extraia rapidamente apenas os controles de 24h já formatados.",
-        badge="CM • CC • Controles 24h",
+        "Evolução Diária de Enfermaria",
+        "Mantenha a evolução anterior como referência à esquerda, digite apenas as novidades de hoje à direita e gere o texto final atualizado.",
+        badge="Referência + Novidades = Evolução Atualizada",
     )
 
-    tab_ev_completa, tab_so_controles = st.tabs([
-        "🩺 Evolução Completa (CM / CC)",
-        "📊 Extrair Apenas Controles 24h",
-    ])
-
-    with tab_ev_completa:
-        pac_ev_atual = st.session_state.get("paciente_ativo_ev")
-        if pac_ev_atual:
-            with st.container(border=True):
-                bp1, bp2 = st.columns([4.5, 1])
-                with bp1:
-                    st.markdown(
-                        f"🛏️ **Paciente vinculado:** Leito **{pac_ev_atual.get('leito', '')}** — "
-                        f"**{pac_ev_atual.get('identificacao', '')}** ({pac_ev_atual.get('enfermaria', '')}) "
-                        "• *Ao gerar a evolução, o leito será atualizado automaticamente.*"
-                    )
-                with bp2:
-                    if st.button("✖ Desvincular", key="btn_desvincular_pac_ev", use_container_width=True):
-                        st.session_state.pop("paciente_ativo_ev", None)
-                        st.session_state.pop("paciente_ativo_rascunho", None)
-                        st.rerun()
-
+    pac_ev_atual = st.session_state.get("paciente_ativo_ev")
+    if pac_ev_atual:
         with st.container(border=True):
-            setor_ref = (pac_ev_atual.get("enfermaria") if pac_ev_atual else prefs.get("enfermaria_padrao")) or "Clínica Médica"
-            setores_cirurgicos = {"Clínica Cirúrgica", "Ortopedia"}
-            eh_cir_padrao = setor_ref in setores_cirurgicos
-
-            col_e1, col_e2, col_e3 = st.columns([1.8, 1.8, 1.2])
-            with col_e1:
-                estrutura_base = st.radio(
-                    "Estrutura base:",
-                    ["Clínica (CM / Especialidades)", "Cirúrgica (CC / Pós-Op)"],
-                    index=1 if eh_cir_padrao else 0,
-                    horizontal=True,
+            bp1, bp2 = st.columns([4.5, 1])
+            with bp1:
+                st.markdown(
+                    f"🛏️ **Paciente em acompanhamento:** Leito **{pac_ev_atual.get('leito', '')}** — "
+                    f"**{pac_ev_atual.get('identificacao', '')}** ({pac_ev_atual.get('enfermaria', '')}) "
+                    "• *Ao gerar, o leito será atualizado automaticamente.*"
                 )
-            with col_e2:
-                enfermaria = st.text_input(
-                    "Nome da Enfermaria / Setor no cabeçalho:",
-                    value=setor_ref,
-                    placeholder="Ex.: Cardiologia, UTI Cardiológica, Clínica Médica, Neurologia...",
-                )
-            with col_e3:
-                data_evolucao = st.date_input("Data da evolução:", value=date.today(), format="DD/MM/YYYY")
+            with bp2:
+                if st.button("✖ Desvincular", key="btn_desvincular_pac_ev", use_container_width=True):
+                    st.session_state.pop("paciente_ativo_ev", None)
+                    st.rerun()
 
-            contar_dia_adm = st.checkbox("Contar dia da admissão como 1º DIH", value=False)
+    # PASSO 1: CONFIGURAÇÃO RÁPIDA DO CABEÇALHO
+    with st.container(border=True):
+        st.markdown('<div class="hu-step-title">PASSO 1 • Setor, Data e Modelo</div>', unsafe_allow_html=True)
+        setor_ref = (pac_ev_atual.get("enfermaria") if pac_ev_atual else prefs.get("enfermaria_padrao")) or "Clínica Médica"
+        setores_cirurgicos = {"Clínica Cirúrgica", "Ortopedia"}
+        eh_cir_padrao = setor_ref in setores_cirurgicos
 
-            modelo_nome, modelo_bytes = seletor_modelo_recolhido(
-                "evolucao",
-                "Usar modelo de evolução personalizado (opcional)",
-                ["docx", "pdf", "txt"],
+        col_e1, col_e2, col_e3, col_e4 = st.columns([1.8, 1.6, 1.1, 1.2])
+        with col_e1:
+            estrutura_base = st.radio(
+                "Tipo de estrutura:",
+                ["Clínica (CM / Especialidades)", "Cirúrgica (CC / Pós-Op)"],
+                index=1 if eh_cir_padrao else 0,
+            )
+        with col_e2:
+            enfermaria = st.text_input(
+                "Enfermaria / Setor:",
+                value=setor_ref,
+                placeholder="Ex.: Cardiologia, UTI, Clínica Médica...",
+            )
+        with col_e3:
+            data_evolucao = st.date_input("Data:", value=date.today(), format="DD/MM/YYYY")
+        with col_e4:
+            st.markdown('<div style="height: 1.65rem;"></div>', unsafe_allow_html=True)
+            contar_dia_adm = st.checkbox("Admissão = 1º DIH", value=False)
+
+        modelo_nome, modelo_bytes = seletor_modelo_recolhido(
+            "evolucao",
+            "Usar modelo próprio (.docx / .pdf / .txt) — opcional",
+            ["docx", "pdf", "txt"],
+        )
+        modelo_padrao_ativo = MODELO_PADRAO_CM if estrutura_base.startswith("Clínica") else MODELO_PADRAO_CC
+        setor_cabecalho = (enfermaria or "CLINICA MEDICA").strip().upper()
+
+    # PASSO 2: REFERÊNCIA (ESQUERDA) vs NOVIDADES DE HOJE (DIREITA)
+    col_ref, col_hoje = st.columns(2, gap="medium")
+
+    with col_ref:
+        with st.container(border=True):
+            st.markdown(
+                '<div class="hu-step-title">📖 REFERÊNCIA • Evolução Anterior / Admissão</div>',
+                unsafe_allow_html=True,
+            )
+            st.caption("Base mantida intacta para a IA preservar histórico, comorbidades, medicações e exames antigos.")
+            evolucao_referencia = st.text_area(
+                "Evolução anterior / admissão:",
+                key="inp_ev_referencia",
+                height=340,
+                label_visibility="collapsed",
+                placeholder="Cole aqui a evolução de ontem ou a admissão do paciente (se vier de 'Meus Pacientes', já aparece aqui automaticamente)...",
             )
 
-            modelo_padrao_ativo = MODELO_PADRAO_CM if estrutura_base.startswith("Clínica") else MODELO_PADRAO_CC
-            setor_cabecalho = (enfermaria or "CLINICA MEDICA").strip().upper()
-            if not modelo_nome:
-                with st.expander(f"👁️ Visualizar estrutura padrão ({enfermaria})", expanded=False):
-                    st.code(modelo_padrao_ativo, language=None)
-
+    with col_hoje:
         with st.container(border=True):
-            dados_clinicos = st.text_area(
-                "Dados clínicos (evolução anterior, controles 24h, exame físico, exames e condutas):",
-                key="inp_dados_clinicos",
-                height=215,
-                placeholder="Cole aqui a evolução anterior, sinais vitais, exames recentes e atualizações do dia...",
+            st.markdown(
+                '<div class="hu-step-title">✍️ NOVIDADES DE HOJE • Alterações e Condutas</div>',
+                unsafe_allow_html=True,
             )
-            audio_ev = bloco_entrada_audio("evolucao")
+            st.caption("Digite apenas o que mudou hoje (controles 24h, queixas, exame físico, exames novos ou condutas). A IA mescla tudo!")
+            novidades_hoje = st.text_area(
+                "Novidades de hoje:",
+                key="inp_ev_novidades",
+                height=210,
+                label_visibility="collapsed",
+                placeholder="Ex.:\n- Controles: PA 120x80, FC 72, afebril, diurese 1400mL\n- Queixas: melhora da dispneia, sem dor\n- EF: MV+ sem RA, RCR 2T\n- Exames hoje: Hb 11.2, Cr 0.9, K 4.1\n- Conduta: suspender ceftriaxona (D7), programar alta amanhã",
+            )
+            audio_ev = bloco_entrada_audio("evolucao", "🎙️ Ditar novidades de hoje por áudio")
             legenda_cola_print()
             anexos_extra = st.file_uploader(
-                "Anexar exames, prescrições ou prints de apoio (opcional):",
+                "Colar print (`Ctrl + V`) ou anexar exames/controles de hoje:",
                 type=["pdf", "png", "jpg", "jpeg", "webp", "txt", "wav", "mp3", "m4a"],
                 accept_multiple_files=True,
                 key="up_ev_extra",
             )
-            gerar_ev = st.button("✨ Gerar Evolução", type="primary", use_container_width=True)
 
-        if gerar_ev:
-            anexos_audio = extrair_anexo_audio(audio_ev)
-            if not dados_clinicos.strip() and not anexos_extra and not anexos_audio:
-                st.warning("Informe os dados clínicos, grave um áudio ou cole/anexe algum arquivo.")
-            else:
-                info_dias = calcular_dih_e_dpo(dados_clinicos, data_evolucao, contar_dia_adm)
-                prefs_prompt = construir_preferencias_prompt(incluir_assinatura=True)
-                if modelo_nome and modelo_bytes:
-                    instrucao_estrutura = "Siga EXATAMENTE a estrutura, cabeçalhos e seções do arquivo de modelo anexado."
-                else:
-                    instrucao_estrutura = (
-                        f"Siga EXATAMENTE a estrutura, símbolos (#, >>>), ordem das seções e formatação do modelo abaixo:\n\n"
-                        f"{modelo_padrao_ativo}"
-                    )
-
-                prompt = (
-                    f"Você é um assistente médico do HU-UFMA elaborando uma evolução do setor/enfermaria '{setor_cabecalho}' pronta para colar no AGHU.\n"
-f"- IMPORTANTE NO CABEÇALHO: Substitua o nome da enfermaria na primeira linha '#' pelo setor exato '# ENFERMARIA {setor_cabecalho} - DD/MM/AAAA # Nº DIH'.\n"
-                    f"{instrucao_estrutura}\n\n"
-                    f"CÁLCULO DE DIAS DE INTERNAÇÃO (OBRIGATÓRIO PREENCHER NO CABEÇALHO):\n{info_dias}\n\n"
-                    "Regras obrigatórias:\n"
-                    f"{REGRA_NOME_OBRIGATORIA}\n"
-                    "- NUNCA coloque códigos CID-10 (como I10, E03.9, A04.7, I21.1, etc.) em nenhuma linha da evolução. Escreva apenas o nome clínico dos diagnósticos.\n"
-                    "- SEMPRE preencha quantos dias de internação (Nº DIH) no cabeçalho usando o cálculo acima.\n"
-                    "- Mesmo se os dados de entrada (ou o áudio ditado) estiverem fora de ordem, reorganize cada informação exatamente na seção e ordem do modelo.\n"
-                    "- Ordene os exames laboratoriais e de imagem do mais antigo para o mais recente.\n"
-                    "- Mantenha exatamente os marcadores '#' e '>>>' do modelo (não converta para negrito ** ou tabelas, e nunca adicione linhas '--- FIM ---').\n"
-                    "- NUNCA escreva '[COMPLETAR]', '[SEXO]', '[CIDADE-UF]' ou qualquer texto entre colchetes para campos ausentes: quando uma informação não tiver sido fornecida, deixe apenas o espaço em branco limpo após os dois pontos (ex.: 'ALERGIAS: ') e não invente achados clínicos.\n"
-                    "- Se uma subseção de exames (como >>> SOROLOGIAS E MICROBIOLOGIA:) não tiver nenhum exame informado, omita essa subseção vazia.\n"
-                    f"{prefs_prompt}\n\n"
-                    f"DADOS DO PACIENTE / EVOLUÇÃO:\n{dados_clinicos}"
-                )
-                arquivos = (
-                    ([(modelo_nome, modelo_bytes)] if modelo_nome and modelo_bytes else [])
-                    + [(f.name, f.getvalue()) for f in anexos_extra or []]
-                    + anexos_audio
-                )
-                with st.spinner("Consolidando evolução..."):
-                    try:
-                        out_txt = chamar_ia(api_key, prompt, arquivos, temperature=0.1)
-                        st.session_state["out_evolucao"] = out_txt
-                        registrar_historico("Evoluções", f"Evolução • {enfermaria}", out_txt)
-                        pac_ativo = st.session_state.get("paciente_ativo_ev")
-                        if pac_ativo:
-                            pdb.atualizar_evolucao_paciente(pac_ativo["id"], out_txt)
-                            st.session_state["paciente_ativo_ev"]["ultima_evolucao"] = out_txt
-                            st.toast(f"Leito {pac_ativo['leito']} atualizado automaticamente!")
-                    except Exception as e:
-                        st.error(f"Erro: {e}")
-
-        renderizar_saida_editavel(
-            "out_evolucao",
-            f"Evolução - {enfermaria}",
-            "evolucao_huufma",
-            api_key=api_key,
-            habilitar_atalhos_clinicos=True,
-        )
-
-    with tab_so_controles:
-        with st.container(border=True):
-            formato_ctrl = st.radio(
-                "Formato de saída dos controles:",
-                [
-                    "Compacto 1 linha (# CONTROLES — padrão rápido)",
-                    "Bloco completo da evolução (# CONTROLES 24H:)",
-                ],
-                horizontal=True,
+    # EXTRATOR RÁPIDO OPCIONAL DE CONTROLES 24H (SEM PRECISAR MUDAR DE ABA)
+    with st.expander("📊 Precisa formatar só os Controles de 24h isolados? Clique aqui", expanded=False):
+        cc_ctrl1, cc_ctrl2 = st.columns([3, 1.2])
+        with cc_ctrl1:
+            txt_ctrl_rapido = st.text_area(
+                "Cole a tabela de sinais vitais do AGHU:",
+                height=90,
+                key="inp_ctrl_rapido_inline",
+                placeholder="Cole aqui os sinais vitais das últimas 24h...",
             )
-
-            texto_controles = st.text_area(
-                "Cole aqui os controles / sinais vitais brutos do AGHU ou anotações da enfermagem:",
-                height=190,
-                placeholder="Ex.: Cole a tabela de sinais vitais das últimas 24h (TAX, FC, FR, PA, SpO2, HGT, diurese, evacuações, balanço hídrico)...",
-                key="inp_controles_brutos",
-            )
-            audio_ctrl = bloco_entrada_audio("controles", "🎙️ Ditar controles por áudio (opcional)")
-            legenda_cola_print()
-            anexos_ctrl = st.file_uploader(
-                "Ou cole (`Ctrl + V`) / envie print/foto/PDF da folha de controles do AGHU:",
-                type=["pdf", "png", "jpg", "jpeg", "webp", "txt", "wav", "mp3", "m4a"],
-                accept_multiple_files=True,
-                key="up_controles",
-            )
-            gerar_ctrl = st.button("📊 Extrair e Formatar Controles", type="primary", use_container_width=True)
-
-        if gerar_ctrl:
-            anexos_audio_ctrl = extrair_anexo_audio(audio_ctrl)
-            if not texto_controles.strip() and not anexos_ctrl and not anexos_audio_ctrl:
-                st.warning("Cole os controles, grave um áudio ou cole/anexe um print da folha de controles.")
-            else:
-                if formato_ctrl.startswith("Compacto"):
-                    regra_formato_ctrl = (
-                        "Entregue EXATAMENTE no formato compacto abaixo (texto puro, sem comentários introdutórios ou finais):\n\n"
+        with cc_ctrl2:
+            st.markdown('<div style="height: 1.65rem;"></div>', unsafe_allow_html=True)
+            if st.button("⚡ Formatar Controles", key="btn_ctrl_inline", use_container_width=True):
+                if txt_ctrl_rapido.strip():
+                    prompt_c_fast = (
+                        "Extraia os valores mínimos e máximos dos sinais vitais das últimas 24h em 1 linha compacta de texto puro:\n"
                         "# CONTROLES\n"
-                        "TAX: [min] - [max]°C FC: [min]-[max] BPM FR: [min]-[max] IRPM PS: [min]-[max] MMHG PD: [min]-[max] MMHG SO2: [min]-[max]%\n\n"
-                        "Regras:\n"
-                        "- Calcule com precisão cirúrgica o valor mínimo e máximo de cada sinal vital nas 24h (se houver apenas 1 valor ou todos iguais, coloque o valor único sem repetir intervalo).\n"
-                        "- Separe PA em PS (sistólica) e PD (diastólica) com min-max em MMHG.\n"
-                        "- Se houver registros de HGT/glicemia capilar, acrescente uma linha logo abaixo: HGT: [min]-[max] mg/dL (ou os valores registrados).\n"
-                        "- Se houver registros de diurese, evacuações, flatos ou balanço hídrico, acrescente uma linha curta logo abaixo (ex.: DIURESE: ... | EVACUACOES: ... | BH: ...). Se não houver, NÃO invente e omita essas linhas extras.\n"
-                        "- Omita qualquer parâmetro que não conste nos dados enviados.\n"
-                        "- Sem Markdown (** ou tabelas)."
+                        "TAX: [min] - [max]°C FC: [min]-[max] BPM FR: [min]-[max] IRPM PS: [min]-[max] MMHG PD: [min]-[max] MMHG SO2: [min]-[max]%\n"
+                        "Omita o que não constar nos dados. Sem Markdown.\n\n"
+                        f"DADOS:\n{txt_ctrl_rapido}"
                     )
-                else:
-                    regra_formato_ctrl = (
-                        "Entregue EXATAMENTE no formato de bloco da evolução abaixo (texto puro, sem comentários introdutórios ou finais):\n\n"
-                        "# CONTROLES 24H:\n"
-                        "- PA: [min]-[max] x [min]-[max] mmHg (ou PS / PD) | FC: [min]-[max] bpm | FR: [min]-[max] irpm | TAX: [min]-[max] °C | SPO2: [min]-[max]%\n"
-                        "- GLICEMIAS (HGT): [min]-[max] mg/dL (incluir esta linha apenas se houver HGT informado)\n"
-                        "- DIURESE: [valor] | EVACUACOES: [valor] | BALANCO HIDRICO: [valor] (deixe em branco após os dois pontos o que não foi informado, ou omita a linha se nenhum dos três constar)\n\n"
-                        "Regras:\n"
-                        "- Calcule com precisão os valores mínimos e máximos encontrados nas 24h.\n"
-                        "- Nunca invente valores ausentes e não use Markdown (** ou tabelas)."
-                    )
+                    with st.spinner("Calculando faixas..."):
+                        try:
+                            res_c = chamar_ia(api_key, prompt_c_fast, temperature=0.05)
+                            st.session_state["out_ctrl_inline"] = res_c
+                        except Exception as e:
+                            st.error(f"Erro: {e}")
+        if st.session_state.get("out_ctrl_inline"):
+            st.code(st.session_state["out_ctrl_inline"], language=None)
 
-                prompt_ctrl = (
-                    "Você é um assistente médico do HU-UFMA especialista em extração de controles de enfermagem de 24h para evolução no AGHU.\n"
-                    f"{regra_formato_ctrl}\n\n"
-                    f"DADOS / CONTROLES ENVIADOS:\n{texto_controles}"
+    gerar_ev = st.button(
+        "✨ Gerar Evolução Atualizada de Hoje (Mesclar Referência + Novidades)",
+        type="primary",
+        use_container_width=True,
+    )
+
+    if gerar_ev:
+        anexos_audio = extrair_anexo_audio(audio_ev)
+        if not evolucao_referencia.strip() and not novidades_hoje.strip() and not anexos_extra and not anexos_audio:
+            st.warning("Preencha a Evolução Anterior (à esquerda) ou as Novidades de Hoje (à direita).")
+        else:
+            texto_combinado_datas = f"{evolucao_referencia}\n{novidades_hoje}"
+            info_dias = calcular_dih_e_dpo(texto_combinado_datas, data_evolucao, contar_dia_adm)
+            prefs_prompt = construir_preferencias_prompt(incluir_assinatura=True)
+
+            contexto_leito_extra = ""
+            if pac_ev_atual:
+                contexto_leito_extra = (
+                    f"DADOS DO LEITO CADASTRADO: Setor {pac_ev_atual.get('enfermaria', '')} | "
+                    f"Leito {pac_ev_atual.get('leito', '')} | Prontuário {pac_ev_atual.get('prontuario', '')} | "
+                    f"ID {pac_ev_atual.get('identificacao', '')}\n"
+                    f"Prescrição vigente registrada: {pac_ev_atual.get('prescricao_vigente', '')}\n"
+                    f"Exames anteriores registrados: {pac_ev_atual.get('exames_recentes', '')}\n\n"
                 )
-                arquivos_c = [(f.name, f.getvalue()) for f in anexos_ctrl or []] + anexos_audio_ctrl
-                with st.spinner("Extraindo faixas e formatando controles..."):
-                    try:
-                        out_c = chamar_ia(api_key, prompt_ctrl, arquivos_c, temperature=0.05)
-                        st.session_state["out_controles"] = out_c
-                        registrar_historico("Controles 24h", "Extração de Controles 24h", out_c)
-                    except Exception as e:
-                        st.error(f"Erro: {e}")
 
-        if st.session_state.get("out_controles"):
-            if st.button("➕ Anexar esses controles na aba Evolução Completa", key="btn_ctrl_to_ev", use_container_width=True):
-                atual_ev = st.session_state.get("inp_dados_clinicos", "").strip()
-                novo_ev = f"{atual_ev}\n\n{st.session_state['out_controles']}".strip() if atual_ev else st.session_state["out_controles"]
-                st.session_state["_prefill_ev_dados"] = novo_ev
-                st.toast("Controles enviados para o campo da Evolução Completa!")
-                st.rerun()
+            if modelo_nome and modelo_bytes:
+                instrucao_estrutura = "Siga EXATAMENTE a estrutura, cabeçalhos e seções do arquivo de modelo anexado."
+            else:
+                instrucao_estrutura = (
+                    f"Siga EXATAMENTE a estrutura, símbolos (#, >>>), ordem das seções e formatação do modelo abaixo:\n\n"
+                    f"{modelo_padrao_ativo}"
+                )
 
-        renderizar_saida_editavel(
-            "out_controles",
-            "Controles 24h",
-            "controles_24h",
-            api_key=api_key,
-            habilitar_atalhos_clinicos=False,
-        )
+            prompt = (
+                f"Você é um assistente médico do HU-UFMA elaborando a evolução atualizada de hoje do setor '{setor_cabecalho}' pronta para colar no AGHU.\n"
+                "TAREFA PRINCIPAL: Use a EVOLUÇÃO ANTERIOR / ADMISSÃO (Referência) como base fixa e INCORPORE todas as NOVIDADES DE HOJE (controles, exame físico, exames novos, ajustes de conduta, prints ou áudio), "
+                "atualizando as seções correspondentes e indicando claramente na evolução diária como o paciente está hoje após essas alterações.\n"
+                f"{instrucao_estrutura}\n\n"
+                f"CÁLCULO DE DIAS DE INTERNAÇÃO:\n{info_dias}\n\n"
+                f"{contexto_leito_extra}"
+                "Regras obrigatórias:\n"
+                f"{REGRA_NOME_OBRIGATORIA}\n"
+                f"- CABEÇALHO DO SETOR: Na primeira linha '#', escreva '# ENFERMARIA {setor_cabecalho} - DD/MM/AAAA # Nº DIH'.\n"
+                "- NUNCA coloque códigos CID-10 (como I10, E03.9, etc.). Escreva apenas o nome clínico dos diagnósticos.\n"
+                "- Ordene exames laboratoriais e de imagem do mais antigo para o mais recente (mantendo os exames antigos da referência e acrescentando os novos de hoje).\n"
+                "- Mantenha exatamente os marcadores '#' e '>>>' do modelo (sem negrito **, sem tabelas e sem '--- FIM ---').\n"
+                "- NUNCA escreva '[COMPLETAR]' ou textos entre colchetes para campos ausentes: deixe apenas espaço em branco limpo após os dois pontos.\n"
+                "- Omita subseções de exames vazias.\n"
+                f"{prefs_prompt}\n\n"
+                f"=== 1. EVOLUÇÃO ANTERIOR / ADMISSÃO (REFERÊNCIA) ===\n{evolucao_referencia}\n\n"
+                f"=== 2. NOVIDADES / ALTERAÇÕES DE HOJE ===\n{novidades_hoje}"
+            )
+            arquivos = (
+                ([(modelo_nome, modelo_bytes)] if modelo_nome and modelo_bytes else [])
+                + [(f.name, f.getvalue()) for f in anexos_extra or []]
+                + anexos_audio
+            )
+            with st.spinner("Mesclando referência com as novidades de hoje..."):
+                try:
+                    out_txt = chamar_ia(api_key, prompt, arquivos, temperature=0.1)
+                    st.session_state["out_evolucao"] = out_txt
+                    registrar_historico("Evoluções", f"Evolução • {setor_cabecalho}", out_txt)
+                    if pac_ev_atual:
+                        pdb.atualizar_evolucao_paciente(pac_ev_atual["id"], out_txt)
+                        st.session_state["paciente_ativo_ev"]["ultima_evolucao"] = out_txt
+                        st.toast(f"☁️ Leito {pac_ev_atual['leito']} atualizado com a evolução de hoje!")
+                except Exception as e:
+                    st.error(f"Erro: {e}")
 
-
-# ---------------------------------------------------------------------------
-# MÓDULO 2: EXTRATOR DE EXAMES
-# ---------------------------------------------------------------------------
+    renderizar_saida_editavel(
+        "out_evolucao",
+        f"Evolução - {setor_cabecalho}",
+        "evolucao_huufma",
+        api_key=api_key,
+        habilitar_atalhos_clinicos=True,
+    )
 elif pagina == "🧪 Extrator de Exames":
     consumir_prefill("_prefill_ex_texto", "inp_texto_exames")
     cabecalho_modulo(
