@@ -1,5 +1,5 @@
-import copy
 import base64
+import copy
 import html
 import io
 import json
@@ -675,10 +675,6 @@ def inicializar_estado():
 
 
 def ativar_cola_print_global():
-    """
-    Permite apertar Ctrl + V em qualquer parte da página para colar prints da tela
-    diretamente no st.file_uploader visível do módulo atual.
-    """
     script_paste = """
     <script>
     (function() {
@@ -736,7 +732,6 @@ def ativar_cola_print_global():
                 }
             }
 
-            // Prioriza a área de anexos fora de expanders fechados/secundários
             const zPrincipal = zonas.find(z => !z.closest('[data-testid="stExpander"]'));
             return zPrincipal || zonas[0];
         }
@@ -769,7 +764,6 @@ def ativar_cola_print_global():
                     }
                 }
 
-                // Se não houver imagem/arquivo colado (apenas texto), deixa o Ctrl+V normal funcionar
                 if (!arquivos.length) return;
 
                 const dropzone = encontrarDropzoneAtiva();
@@ -1172,7 +1166,7 @@ def consumir_prefill(chave_prefill: str, chave_widget: str):
 
 
 # ---------------------------------------------------------------------------
-# FUNÇÕES CLÍNICAS, IA E PREENCHIMENTO DE DOCUMENTOS (INTACTAS)
+# FUNÇÕES CLÍNICAS, IA E PREENCHIMENTO DE DOCUMENTOS
 # ---------------------------------------------------------------------------
 def _sanitizar_nome_paciente(nome: str) -> str:
     s = " ".join((nome or "").split()).strip()
@@ -1736,6 +1730,8 @@ def _renderizar_apac_for_gas_243(
         draw_fit_right(f"Nº: {num_sol}", 516.0, 501.5, "hebo", 7.5)
     else:
         draw_fit_left(nome_proc, 274, 501.5, 240, "hebo", 8.5, min_size=6.0)
+
+    draw_fit_center(qtde, 544.8, 501.5, 38, "hebo", 9.0)
 
     desc_diag = get_kv("DESCRIÇÃO DO DIAGNÓSTICO", "DESCRICAO DO DIAGNOSTICO")
     cid1 = get_kv("CID 10 PRINCIPAL", "CID PRINCIPAL")
@@ -2485,9 +2481,9 @@ def seletor_modelo_recolhido(chave: str, rotulo: str, extensoes: list[str]):
     with st.expander(f"📎 {rotulo}", expanded=False):
         col1, col2 = st.columns(2)
         with col1:
-            enviado = st.file_uploader("Enviar modelo personalizado", type=extensoes, key=f"up_{chave}")
+            enviado = st.file_uploader("Enviar modelo personalizado", type=extensoes, key=f"up_tpl_{chave}")
         with col2:
-            escolhido = st.selectbox("Ou selecionar do acervo (pasta modelos/)", opcoes, key=f"bib_{chave}")
+            escolhido = st.selectbox("Ou selecionar do acervo (pasta modelos/)", opcoes, key=f"bib_tpl_{chave}")
     if enviado is not None:
         st.caption(f"📎 Modelo ativo: **{enviado.name}**")
         return enviado.name, enviado.getvalue()
@@ -2495,8 +2491,12 @@ def seletor_modelo_recolhido(chave: str, rotulo: str, extensoes: list[str]):
         st.caption(f"📎 Modelo ativo do acervo: **{escolhido}**")
         return escolhido, (MODELOS_DIR / escolhido).read_bytes()
     return None, None
+
+
+# ---------------------------------------------------------------------------
+# PRÉ-VISUALIZAÇÃO NA TELA E IMPRESSÃO DIRETA (PDF, DOCX E TEXTO)
+# ---------------------------------------------------------------------------
 def _docx_para_html_preview(docx_bytes: bytes) -> str:
-    """Converte um .docx preenchido (incluindo logotipos e tabelas de 2 vias) em HTML fiel para visualização e impressão."""
     doc = Document(io.BytesIO(docx_bytes))
 
     imagens_b64: dict[str, str] = {}
@@ -2519,7 +2519,6 @@ def _docx_para_html_preview(docx_bytes: bytes) -> str:
         partes_html: list[str] = []
 
         for run in p.runs:
-            # Verifica se há imagem embutida (ex.: logotipos UFMA, HU, EBSERH, SUS)
             blips = run._r.findall(f".//{ns_a_blip}")
             if blips:
                 exts = run._r.findall(f".//{ns_a_ext}")
@@ -2580,69 +2579,22 @@ def _docx_para_html_preview(docx_bytes: bytes) -> str:
         blocos_doc.append("".join(render_paragrafo(p) for p in doc.paragraphs))
 
     corpo = "".join(blocos_doc)
-    return f"""<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>
-  body {{
-    margin: 0;
-    padding: 12px;
-    background: #E2E8F0;
-    font-family: Arial, Helvetica, sans-serif;
-    color: #0F172A;
-    font-size: 12px;
-  }}
-  .toolbar {{
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #0F172A;
-    color: #FFFFFF;
-    padding: 8px 14px;
-    border-radius: 10px;
-    margin-bottom: 10px;
-    font-size: 12.5px;
-  }}
-  .btn-print {{
-    background: #0284C7;
-    color: #FFFFFF;
-    border: none;
-    padding: 7px 14px;
-    border-radius: 8px;
-    font-weight: 700;
-    cursor: pointer;
-    font-size: 12.5px;
-  }}
-  .btn-print:hover {{ background: #0369A1; }}
-  .sheet {{
-    background: #FFFFFF;
-    padding: 20px 22px;
-    border-radius: 8px;
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
-    max-width: 980px;
-    margin: 0 auto;
-    word-wrap: break-word;
-  }}
-  @media print {{
-    body {{ background: #FFFFFF; padding: 0; }}
-    .toolbar {{ display: none !important; }}
-    .sheet {{ box-shadow: none; padding: 0; max-width: 100%; }}
-  }}
-</style>
-</head>
-<body>
-  <div class="toolbar">
-    <span>👁️ <strong>Pré-visualização do documento editável</strong> (confira antes de imprimir)</span>
-    <button class="btn-print" onclick="window.print()">🖨️ Imprimir Documento</button>
-  </div>
-  <div class="sheet">{corpo}</div>
-</body>
-</html>"""
+    return (
+        '<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
+        'body{margin:0;padding:12px;background:#E2E8F0;font-family:Arial,Helvetica,sans-serif;color:#0F172A;font-size:12px;}'
+        '.toolbar{display:flex;justify-content:space-between;align-items:center;background:#0F172A;color:#FFF;padding:8px 14px;border-radius:10px;margin-bottom:10px;font-size:12.5px;}'
+        '.btn-print{background:#0284C7;color:#FFF;border:none;padding:7px 14px;border-radius:8px;font-weight:700;cursor:pointer;font-size:12.5px;}'
+        '.btn-print:hover{background:#0369A1;}'
+        '.sheet{background:#FFF;padding:20px 22px;border-radius:8px;box-shadow:0 4px 16px rgba(15,23,42,0.14);max-width:980px;margin:0 auto;word-wrap:break-word;}'
+        '@media print{body{background:#FFF;padding:0;}.toolbar{display:none!important;}.sheet{box-shadow:none;padding:0;max-width:100%;}}'
+        '</style></head><body>'
+        '<div class="toolbar"><span>👁️ <strong>Pré-visualização do documento editável</strong> (confira antes de imprimir)</span>'
+        '<button class="btn-print" onclick="window.print()">🖨️ Imprimir Documento</button></div>'
+        f'<div class="sheet">{corpo}</div></body></html>'
+    )
 
 
 def renderizar_visualizador_arquivo(arquivo_bytes: bytes, nome_arquivo: str, key_prefix: str):
-    """Exibe visualização na tela + botão de impressão direta sem precisar baixar o arquivo."""
     if not arquivo_bytes or not nome_arquivo:
         return
 
@@ -2651,46 +2603,21 @@ def renderizar_visualizador_arquivo(arquivo_bytes: bytes, nome_arquivo: str, key
 
         if ext == ".pdf":
             b64_pdf = base64.b64encode(arquivo_bytes).decode("ascii")
-            barra_pdf = f"""
-            <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;background:#F1F5F9;border:1px solid #CBD5E1;padding:8px 12px;border-radius:10px;font-family:sans-serif;font-size:13px;color:#1E293B;">
-                <span>📄 <strong>{html.escape(nome_arquivo)}</strong> — confira os campos abaixo antes de imprimir</span>
-                <div style="display:flex;gap:8px;">
-                    <button id="btn_open_{key_prefix}" style="background:#FFFFFF;color:#0F172A;border:1px solid #94A3B8;padding:6px 12px;border-radius:8px;font-weight:600;cursor:pointer;">🗗 Abrir em Nova Aba</button>
-                    <button id="btn_print_{key_prefix}" style="background:#0E5A8A;color:#FFFFFF;border:none;padding:6px 14px;border-radius:8px;font-weight:700;cursor:pointer;">🖨️ Imprimir PDF</button>
-                </div>
-            </div>
-            <script>
-            (function() {{
-                const b64 = "{b64_pdf}";
-                function criarBlobUrl() {{
-                    const bin = atob(b64);
-                    const arr = new Uint8Array(bin.length);
-                    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-                    const blob = new Blob([arr], {{ type: "application/pdf" }});
-                    return URL.createObjectURL(blob);
-                }}
-                document.getElementById("btn_open_{key_prefix}").onclick = function() {{
-                    window.open(criarBlobUrl(), "_blank");
-                }};
-                document.getElementById("btn_print_{key_prefix}").onclick = function() {{
-                    const url = criarBlobUrl();
-                    const ifr = document.createElement("iframe");
-                    ifr.style.display = "none";
-                    ifr.src = url;
-                    document.body.appendChild(ifr);
-                    ifr.onload = function() {{
-                        try {{
-                            ifr.contentWindow.focus();
-                            ifr.contentWindow.print();
-                        }} catch (e) {{
-                            window.open(url, "_blank");
-                        }}
-                    }};
-                }};
-            }})();
-            </script>
-            """
-            components.html(barra_pdf, height=54)
+            barra_pdf = (
+                '<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;background:#F1F5F9;border:1px solid #CBD5E1;padding:8px 12px;border-radius:10px;font-family:sans-serif;font-size:13px;color:#1E293B;">'
+                f'<span>📄 <strong>{html.escape(nome_arquivo)}</strong> — confira os campos abaixo antes de imprimir</span>'
+                '<div style="display:flex;gap:8px;">'
+                f'<button id="btn_open_{key_prefix}" style="background:#FFFFFF;color:#0F172A;border:1px solid #94A3B8;padding:6px 12px;border-radius:8px;font-weight:600;cursor:pointer;">🗗 Abrir em Nova Aba</button>'
+                f'<button id="btn_print_{key_prefix}" style="background:#0E5A8A;color:#FFFFFF;border:none;padding:6px 14px;border-radius:8px;font-weight:700;cursor:pointer;">🖨️ Imprimir PDF</button>'
+                '</div></div>'
+                '<script>(function(){'
+                f'const b64="{b64_pdf}";'
+                'function criarBlobUrl(){const bin=atob(b64);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([arr],{type:"application/pdf"}));}'
+                f'document.getElementById("btn_open_{key_prefix}").onclick=function(){{window.open(criarBlobUrl(),"_blank");}};'
+                f'document.getElementById("btn_print_{key_prefix}").onclick=function(){{const url=criarBlobUrl();const ifr=document.createElement("iframe");ifr.style.display="none";ifr.src=url;document.body.appendChild(ifr);ifr.onload=function(){{try{{ifr.contentWindow.focus();ifr.contentWindow.print();}}catch(e){{window.open(url,"_blank");}}}};}};'
+                '})();</script>'
+            )
+            components.html(barra_pdf, height=56)
 
             doc_prev = fitz.open(stream=arquivo_bytes, filetype="pdf")
             total_pags = len(doc_prev)
@@ -2706,6 +2633,8 @@ def renderizar_visualizador_arquivo(arquivo_bytes: bytes, nome_arquivo: str, key
         elif ext == ".docx":
             html_docx = _docx_para_html_preview(arquivo_bytes)
             components.html(html_docx, height=620, scrolling=True)
+
+
 def renderizar_saida_editavel(
     chave_estado: str,
     titulo_doc: str,
@@ -2750,13 +2679,28 @@ def renderizar_saida_editavel(
 
         with tab_editar:
             texto_editado = st.text_area(
-                "Edite livremente (as alterações refletem imediatamente na cópia e no download):",
+                "Edite livremente (as alterações refletem imediatamente na cópia, visualização e download):",
                 key=chave_estado,
                 height=350,
             )
 
         with tab_copiar:
             st.code(texto_editado, language=None)
+
+        with tab_visualizar:
+            texto_esc = html.escape(texto_editado)
+            html_texto_print = (
+                '<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
+                'body{margin:0;padding:12px;background:#E2E8F0;font-family:Arial,sans-serif;}'
+                '.bar{display:flex;justify-content:space-between;align-items:center;background:#0F172A;color:#fff;padding:8px 14px;border-radius:10px;margin-bottom:10px;font-size:12.5px;}'
+                'button{background:#0284C7;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-weight:700;cursor:pointer;}'
+                '.folha{background:#fff;padding:28px 34px;border-radius:8px;box-shadow:0 4px 16px rgba(15,23,42,.14);white-space:pre-wrap;font-size:13px;line-height:1.55;color:#0F172A;}'
+                '@media print{body{background:#fff;padding:0;}.bar{display:none!important;}.folha{box-shadow:none;padding:0;}}'
+                '</style></head><body>'
+                f'<div class="bar"><span>📄 <strong>{html.escape(titulo_doc)}</strong></span><button onclick="window.print()">🖨️ Imprimir Documento</button></div>'
+                f'<div class="folha">{texto_esc}</div></body></html>'
+            )
+            components.html(html_texto_print, height=460, scrolling=True)
 
         with tab_refinar:
             st.caption("Ajuste o texto atual sem precisar colar os dados de novo:")
@@ -3263,7 +3207,7 @@ elif pagina == "📋 Documentos Administrativos":
             else:
                 st.caption("⚠️ Nenhum formulário correspondente encontrado na pasta `modelos/`.")
         else:
-            st.caption("📝 Saída em texto corrido pronto para copiar no Word ou prontuário.")
+            st.caption("📝 Saída em texto corrido com visualização e impressão direta na aba **👁️ Visualizar & Imprimir**.")
 
     with st.container(border=True):
         dados_brutos = st.text_area(
@@ -3332,7 +3276,7 @@ elif pagina == "📋 Documentos Administrativos":
                     texto = chamar_ia(api_key, prompt, anexos, temperature=0.1)
                     st.session_state["out_doc_adm"] = texto
                     st.session_state["arq_doc_adm"] = None
-                    registrar_historico("Documentos", tipo_doc, texto)
+
                     kv_doc = _parse_campos_chave_valor(texto)
                     nome_pac_doc = _sanitizar_nome_paciente(kv_doc.get("NOME DO PACIENTE") or kv_doc.get("NOME") or "")
                     slug_pac = re.sub(r"[^A-Z0-9]+", "_", nome_pac_doc.upper()).strip("_")
@@ -3346,6 +3290,7 @@ elif pagina == "📋 Documentos Administrativos":
 
                     st.session_state["base_nome_doc_adm"] = base_nome_saida
                     st.session_state["titulo_doc_adm"] = titulo_saida_doc
+                    registrar_historico("Documentos", titulo_saida_doc, texto)
 
                     if not eh_texto_corrido and modelo_nome and modelo_bytes:
                         dados_id_vazio = {"DATA": data_doc}
@@ -3368,6 +3313,7 @@ elif pagina == "📋 Documentos Administrativos":
     if st.session_state.get("arq_doc_adm"):
         nome_arq = st.session_state["arq_doc_adm_nome"]
         st.success(f"Arquivo oficial preenchido pronto: **{nome_arq}**")
+        renderizar_visualizador_arquivo(st.session_state["arq_doc_adm"], nome_arq, "prev_doc_adm")
         st.download_button(
             f"⬇️ Baixar Arquivo Oficial Preenchido ({nome_arq})",
             data=st.session_state["arq_doc_adm"],
@@ -3394,7 +3340,7 @@ elif pagina == "💊 Receituários":
     cabecalho_modulo(
         "💊",
         "Gerador Inteligente de Receituários",
-        "Emita receituários simples (.docx editável) ou controle especial (PDF multipágina automático), com kits rápidos, print (`Ctrl + V`) e auditoria.",
+        "Emita receituários simples (.docx editável) ou controle especial (PDF multipágina automático), com kits rápidos, print (`Ctrl + V`) e visualização.",
         badge="FOR.GAS.055 • FOR.GAS.795",
     )
 
@@ -3551,6 +3497,12 @@ elif pagina == "💊 Receituários":
         pags = st.session_state.get("arq_receita_paginas", [])
         if len(pags) > 1:
             st.success(f"Prescrição dividida automaticamente em **{len(pags)} receituários** (numeração reiniciada em 1 em cada folha).")
+        else:
+            st.success(f"Receituário oficial preenchido: **{nome_arq}**")
+
+        renderizar_visualizador_arquivo(st.session_state["arq_receita"], nome_arq, "prev_receita")
+
+        if len(pags) > 1:
             st.download_button(
                 f"⬇️ Baixar PDF Completo ({len(pags)} Receituários em 1 arquivo)",
                 data=st.session_state["arq_receita"],
@@ -3571,7 +3523,6 @@ elif pagina == "💊 Receituários":
                         use_container_width=True,
                     )
         else:
-            st.success(f"Receituário oficial preenchido: **{nome_arq}**")
             st.download_button(
                 f"⬇️ Baixar Receituário Preenchido ({nome_arq})",
                 data=st.session_state["arq_receita"],
@@ -4021,7 +3972,7 @@ elif pagina == "⚙️ Personalização":
                     st.rerun()
 
             st.divider()
-            up_perfil = st.file_uploader("Carregar perfil salvo (.json):", type=["json"])
+            up_perfil = st.file_uploader("Carregar perfil salvo (.json):", type=["json"], key="up_perfil_json")
             if up_perfil is not None:
                 try:
                     carregado = json.loads(up_perfil.getvalue().decode("utf-8"))
