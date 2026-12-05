@@ -1115,8 +1115,8 @@ footer {{
     border-left: 5px solid var(--hu-accent);
     font-weight: 700;
 }}
-[data-testid="stSidebar"] [role="radiogroup"] label input[type="radio"],
-[data-testid="stSidebar"] [role="radiogroup"] label [role="radio"] {{
+[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child:has(input),
+[data-testid="stSidebar"] [data-baseweb="radio"] > div:first-child {{
     display: none !important;
 }}
 /* Inputs, textareas e selectbox */
@@ -1141,6 +1141,22 @@ textarea::placeholder, input::placeholder {{
 textarea:focus, input[type="text"]:focus {{
     border-color: var(--hu-accent) !important;
     box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22) !important;
+}}
+[data-baseweb="input"] button {{
+    background-color: transparent !important;
+    color: var(--hu-text) !important;
+}}
+[data-baseweb="input"] button svg {{
+    fill: var(--hu-text) !important;
+}}
+[data-testid="stAlert"] {{
+    background-color: {bg_step} !important;
+    border: 1.5px solid var(--hu-border-strong) !important;
+    border-left: 5px solid var(--hu-accent) !important;
+    border-radius: 12px !important;
+}}
+[data-testid="stAlert"] * {{
+    color: var(--hu-text) !important;
 }}
 [data-testid="stExpander"] {{
     background-color: {bg_expander} !important;
