@@ -45,38 +45,43 @@ MIME_MAP = {
 PALETAS = {
     "Azul HU-UFMA": {
         "primary": "#0E5A8A",
-        "accent": "#1D8AC8",
-        "soft": "rgba(14, 90, 138, 0.09)",
-        "border": "rgba(14, 90, 138, 0.28)",
-        "badge_bg": "rgba(14, 90, 138, 0.14)",
+        "accent": "#0284C7",
+        "soft": "rgba(14, 90, 138, 0.08)",
+        "soft_strong": "rgba(14, 90, 138, 0.16)",
+        "border": "rgba(14, 90, 138, 0.24)",
+        "glow": "rgba(14, 90, 138, 0.14)",
     },
     "Verde Hospitalar": {
         "primary": "#0F766E",
-        "accent": "#14B8A6",
-        "soft": "rgba(15, 118, 110, 0.09)",
-        "border": "rgba(15, 118, 110, 0.28)",
-        "badge_bg": "rgba(15, 118, 110, 0.14)",
+        "accent": "#0D9488",
+        "soft": "rgba(15, 118, 110, 0.08)",
+        "soft_strong": "rgba(15, 118, 110, 0.16)",
+        "border": "rgba(15, 118, 110, 0.24)",
+        "glow": "rgba(15, 118, 110, 0.14)",
     },
     "Índigo Clínico": {
         "primary": "#3730A3",
-        "accent": "#6366F1",
-        "soft": "rgba(55, 48, 163, 0.09)",
-        "border": "rgba(55, 48, 163, 0.28)",
-        "badge_bg": "rgba(55, 48, 163, 0.14)",
+        "accent": "#4F46E5",
+        "soft": "rgba(55, 48, 163, 0.08)",
+        "soft_strong": "rgba(55, 48, 163, 0.16)",
+        "border": "rgba(55, 48, 163, 0.24)",
+        "glow": "rgba(55, 48, 163, 0.14)",
     },
     "Bordô Cirúrgico": {
         "primary": "#9F1239",
-        "accent": "#E11D48",
-        "soft": "rgba(159, 18, 57, 0.09)",
-        "border": "rgba(159, 18, 57, 0.28)",
-        "badge_bg": "rgba(159, 18, 57, 0.14)",
+        "accent": "#BE123C",
+        "soft": "rgba(159, 18, 57, 0.08)",
+        "soft_strong": "rgba(159, 18, 57, 0.16)",
+        "border": "rgba(159, 18, 57, 0.24)",
+        "glow": "rgba(159, 18, 57, 0.14)",
     },
     "Grafite Minimalista": {
         "primary": "#334155",
-        "accent": "#64748B",
-        "soft": "rgba(51, 65, 85, 0.09)",
-        "border": "rgba(51, 65, 85, 0.28)",
-        "badge_bg": "rgba(51, 65, 85, 0.14)",
+        "accent": "#475569",
+        "soft": "rgba(51, 65, 85, 0.08)",
+        "soft_strong": "rgba(51, 65, 85, 0.16)",
+        "border": "rgba(51, 65, 85, 0.24)",
+        "glow": "rgba(51, 65, 85, 0.14)",
     },
 }
 
@@ -94,7 +99,7 @@ KITS_RECEITA_PADRAO = {
         "Diosmin 1000 mg comprimido - tomar 1 comprimido ao dia (uso contínuo)\n"
         "Ureia 10% creme - passar na pele afetada 2 vezes ao dia (1 tubo)"
     ),
-    "Infecção Urinária Não Complicada (Modelo)": (
+    "Infecção Urinária Não Complicada": (
         "Nitrofurantoína 100 mg cápsula - tomar 1 cápsula de 6/6h por 5 dias (20 cápsulas)\n"
         "Fenazopiridina 200 mg comprimido - tomar 1 comprimido de 8/8h por 2 dias se ardência para urinar (6 comprimidos)"
     ),
@@ -127,6 +132,106 @@ MODULOS_NAV = [
     "🧠 Copiloto Clínico IA",
     "📂 Acervo de Modelos",
     "⚙️ Personalização",
+]
+
+COPILOTO_MODOS = [
+    {
+        "id": "auditoria",
+        "icone": "🔍",
+        "titulo": "Auditoria Clínica & Segurança",
+        "resumo": "Revisa evoluções e prescrições procurando red flags, interações, ajuste renal e profilaxias esquecidas.",
+        "entrada": "Evolução + prescrição + exames recentes",
+        "entrega": "Checklist de segurança para discutir com os staffs",
+        "prompt": (
+            "Faça uma auditoria clínica rigorosa e estruturada do caso enviado (para revisão interna com os staffs):\n"
+            "1. SINAIS DE ALERTA / RED FLAGS: achados vitais, clínicos ou laboratoriais críticos que merecem atenção imediata.\n"
+            "2. REVISÃO DE PRESCRIÇÃO E SEGURANÇA: interações relevantes, necessidade de ajuste de dose por função renal/hepática, duração de antimicrobianos.\n"
+            "3. PROFILAXIAS E CHECKLIST DE ENFERMARIA: avaliar TEV, úlcera de estresse, controle glicêmico, retirada precoce de dispositivos/sondas.\n"
+            "4. DIAGNÓSTICOS DIFERENCIAIS E SUGESTÕES DE CONDUTA/PENDÊNCIAS: pontos relevantes a discutir na visita.\n"
+            "Seja direto, objetivo e baseado em evidências (sem inventar dados ausentes)."
+        ),
+    },
+    {
+        "id": "sbar",
+        "icone": "🔄",
+        "titulo": "Passagem de Plantão (SBAR)",
+        "resumo": "Condensa uma evolução longa em um resumo rápido e padronizado para passar o paciente no plantão.",
+        "entrada": "Evolução completa do paciente internado",
+        "entrega": "Resumo compacto em 4 blocos (Situação, Background, Avaliação e Recomendações)",
+        "prompt": (
+            "Transforme o caso enviado em uma passagem de plantão ultra-objetiva no formato SBAR pronta para leitura rápida:\n"
+            "- SITUAÇÃO (quem é, DIH/DPO, motivo da internação e status atual)\n"
+            "- BACKGROUND (comorbidades-chave, alergias, antibióticos/dispositivos e eventos marcantes)\n"
+            "- AVALIAÇÃO (estabilidade atual, controles relevantes e últimos exames alterados)\n"
+            "- RECOMENDAÇÕES / PENDÊNCIAS DO PLANTÃO (o que vigiar, exames a checar e condutas se piorar)\n"
+            "Texto puro limpo e compacto."
+        ),
+    },
+    {
+        "id": "alta",
+        "icone": "🏥",
+        "titulo": "Sumário de Alta Hospitalar",
+        "resumo": "Monta o resumo estruturado de toda a internação pronto para colar no prontuário na hora da alta.",
+        "entrada": "Evolução recente, procedimentos e plano de alta",
+        "entrega": "Sumário completo com diagnósticos, exames, medicações e sinais de alarme",
+        "prompt": (
+            "Redija um SUMÁRIO DE ALTA HOSPITALAR completo em texto puro pronto para o AGHU contendo:\n"
+            "# RESUMO DA INTERNAÇÃO (período, motivo da admissão, evolução resumida e procedimentos realizados)\n"
+            "# DIAGNÓSTICOS DE ALTA\n"
+            "# PRINCIPAIS EXAMES COMPLEMENTARES\n"
+            "# MEDICAÇÕES DE ALTA E AJUSTES REALIZADOS\n"
+            "# PENDÊNCIAS E RETORNO AMBULATORIAL\n"
+            "# ORIENTAÇÕES E SINAIS DE ALARME PARA RETORNO À EMERGÊNCIA\n"
+            "Não invente datas ou dados ausentes (deixe espaço em branco limpo)."
+        ),
+    },
+    {
+        "id": "escores",
+        "icone": "🧮",
+        "titulo": "Calculadoras & Escores",
+        "resumo": "Identifica e calcula automaticamente escores aplicáveis ao caso (CHA2DS2-VASc, Wells, CURB-65, MELD, RCRI etc.).",
+        "entrada": "Evolução, idade, comorbidades e exames",
+        "entrega": "Pontuação critério por critério, risco estratificado e dados faltantes",
+        "prompt": (
+            "Analise o caso clínico abaixo, identifique TODOS os escores clínicos relevantes para o cenário "
+            "(ex.: CHA2DS2-VASc, HAS-BLED, Wells TEP/TVP, CURB-65, Child-Pugh, MELD, RCRI/Lee, CKD-EPI, GRACE, TIMI, NEWS2, Glasgow, qSOFA, SOFA, Framingham etc.) "
+            "e calcule cada um passo a passo usando APENAS os dados fornecidos:\n"
+            "- Mostre os critérios pontuados e a pontuação total.\n"
+            "- Informe a estratificação de risco e implicação prática.\n"
+            "- Se faltar alguma variável para fechar um escore importante, indique claramente qual dado falta."
+        ),
+    },
+    {
+        "id": "parecer",
+        "icone": "📨",
+        "titulo": "Pedido de Parecer / Justificativa",
+        "resumo": "Redige pedidos formais de parecer para outra especialidade, justificativa de ATB ou solicitação de vaga de UTI.",
+        "entrada": "Resumo do caso + especialidade ou motivo no campo extra",
+        "entrega": "Texto formal e objetivo pronto para colar no AGHU",
+        "prompt": (
+            "Redija um PEDIDO DE PARECER médico conciso, formal e completo pronto para colar no AGHU (ou justificativa de antimicrobiano/vaga de UTI conforme o texto enviado):\n"
+            "- Saudação objetiva à especialidade solicitada.\n"
+            "- Resumo do caso (idade, DIH/DPO, diagnóstico principal, comorbidades, exames essenciais e tratamentos em curso).\n"
+            "- Pergunta clínica clara e motivo exato da solicitação.\n"
+            "Texto puro limpo, sem Markdown."
+        ),
+    },
+    {
+        "id": "orientacoes",
+        "icone": "🗣️",
+        "titulo": "Orientações ao Paciente",
+        "resumo": "Traduz o plano de alta para linguagem simples e acolhedora, sem termos técnicos, para o paciente e família.",
+        "entrada": "Diagnósticos, remédios de alta e cuidados necessários",
+        "entrega": "Folha de orientações claras sobre remédios, cuidados em casa e sinais de alarme",
+        "prompt": (
+            "Escreva uma folha de ORIENTAÇÕES DE ALTA em português simples, acolhedor e fácil de entender para o paciente e familiares:\n"
+            "- Explicação clara do problema de saúde (sem jargões).\n"
+            "- Como organizar os remédios e cuidados em casa (dieta, curativos, atividade física).\n"
+            "- Sinais de alarme (quando procurar pronto-socorro imediatamente).\n"
+            "- Próximos passos / retornos.\n"
+            "Texto puro limpo, pronto para imprimir ou enviar."
+        ),
+    },
 ]
 
 REGRA_NOME_OBRIGATORIA = (
@@ -545,7 +650,7 @@ TERMOS_BUSCA_MODELO = {
 
 
 # ---------------------------------------------------------------------------
-# ESTADO, PREFERÊNCIAS E ESTILO VISUAL DINÂMICO
+# ESTADO, PREFERÊNCIAS E DESIGN MODERNO
 # ---------------------------------------------------------------------------
 def inicializar_estado():
     if "prefs" not in st.session_state:
@@ -558,6 +663,8 @@ def inicializar_estado():
         st.session_state["historico"] = []
     if "nav_modulo" not in st.session_state:
         st.session_state["nav_modulo"] = MODULOS_NAV[0]
+    if "copiloto_modo_id" not in st.session_state:
+        st.session_state["copiloto_modo_id"] = COPILOTO_MODOS[0]["id"]
     if "_ir_para_modulo" in st.session_state:
         destino = st.session_state.pop("_ir_para_modulo")
         if destino in MODULOS_NAV:
@@ -567,113 +674,287 @@ def inicializar_estado():
 def aplicar_css_dinamico(prefs: dict):
     pal = PALETAS.get(prefs.get("paleta", "Azul HU-UFMA"), PALETAS["Azul HU-UFMA"])
     compacto = prefs.get("densidade") == "Compacta"
-    pad_top = "1.1rem" if compacto else "1.7rem"
-    hdr_pad = "0.75rem 1.05rem" if compacto else "1.05rem 1.35rem"
+    pad_top = "1.1rem" if compacto else "1.8rem"
+    hdr_pad = "0.95rem 1.25rem" if compacto else "1.25rem 1.55rem"
 
     st.markdown(
         f"""
         <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
         :root {{
             --hu-primary: {pal['primary']};
             --hu-accent: {pal['accent']};
             --hu-soft: {pal['soft']};
+            --hu-soft-strong: {pal['soft_strong']};
             --hu-border: {pal['border']};
-            --hu-badge: {pal['badge_bg']};
+            --hu-glow: {pal['glow']};
         }}
+
+        /* Tipografia moderna (mantendo fonte mono nos blocos de código) */
+        html, body, [class*="css"], .stApp {{
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }}
+        code, pre, [data-testid="stCode"] code {{
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+        }}
+
+        /* Remove barra arco-íris/vermelha do topo e rodapé padrão */
+        [data-testid="stDecoration"] {{
+            display: none !important;
+        }}
+        footer {{
+            visibility: hidden;
+        }}
+
+        /* Container principal elegante */
         .block-container {{
             padding-top: {pad_top};
-            padding-bottom: 3rem;
-            max-width: 1180px;
+            padding-bottom: 3.5rem;
+            max-width: 1160px;
         }}
-        .hu-header {{
+
+        /* Cartões nativos com sombra sutil e borda refinada */
+        [data-testid="stVerticalBlockBorderWrapper"] {{
+            border-radius: 16px !important;
+            border: 1px solid var(--hu-border) !important;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04) !important;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }}
+
+        /* Cabeçalho Hero dos módulos */
+        .hu-hero {{
             padding: {hdr_pad};
-            border-radius: 14px;
+            border-radius: 18px;
             border: 1px solid var(--hu-border);
-            border-left: 6px solid var(--hu-primary);
-            background: linear-gradient(135deg, var(--hu-soft) 0%, rgba(255,255,255,0.0) 100%);
-            margin-bottom: 1.15rem;
+            background: linear-gradient(120deg, var(--hu-soft-strong) 0%, var(--hu-soft) 50%, rgba(255,255,255,0.0) 100%);
+            margin-bottom: 1.25rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 6px 22px var(--hu-glow);
         }}
-        .hu-header-top {{
+        .hu-hero-row {{
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }}
+        .hu-hero-left {{
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 0.5rem;
+            gap: 0.9rem;
         }}
-        .hu-header h2 {{
+        .hu-hero-icon {{
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: var(--hu-primary);
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.45rem;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px var(--hu-glow);
+        }}
+        .hu-hero h2 {{
             margin: 0;
-            font-size: 1.48rem;
-            font-weight: 700;
-            letter-spacing: -0.01em;
+            font-size: 1.45rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
         }}
-        .hu-header p {{
+        .hu-hero p {{
             margin: 0.3rem 0 0 0;
-            opacity: 0.84;
-            font-size: 0.92rem;
+            opacity: 0.82;
+            font-size: 0.91rem;
+            line-height: 1.45;
+        }}
+        .hu-badges {{
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            align-items: center;
         }}
         .hu-badge {{
-            display: inline-block;
-            padding: 0.22rem 0.65rem;
+            display: inline-flex;
+            align-items: center;
+            padding: 0.28rem 0.72rem;
             border-radius: 999px;
-            background: var(--hu-badge);
+            background: var(--hu-soft-strong);
             border: 1px solid var(--hu-border);
-            font-size: 0.76rem;
-            font-weight: 600;
+            color: var(--hu-primary);
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
         }}
+
+        /* Cartão de marca na barra lateral */
         .hu-sidebar-brand {{
-            padding: 0.8rem 0.9rem;
-            border-radius: 12px;
-            background: linear-gradient(135deg, var(--hu-soft) 0%, var(--hu-badge) 100%);
-            border: 1px solid var(--hu-border);
-            margin-bottom: 0.7rem;
+            padding: 1rem 1rem 0.9rem 1rem;
+            border-radius: 16px;
+            background: linear-gradient(145deg, var(--hu-primary) 0%, var(--hu-accent) 100%);
+            color: #FFFFFF;
+            margin-bottom: 0.9rem;
+            box-shadow: 0 6px 18px var(--hu-glow);
         }}
         .hu-sidebar-brand h3 {{
             margin: 0;
-            font-size: 1.15rem;
-            font-weight: 700;
+            font-size: 1.12rem;
+            font-weight: 800;
+            color: #FFFFFF;
+            letter-spacing: -0.01em;
         }}
         .hu-sidebar-brand span {{
             font-size: 0.78rem;
-            opacity: 0.85;
+            color: rgba(255, 255, 255, 0.88);
             display: block;
-            margin-top: 0.15rem;
+            margin-top: 0.2rem;
         }}
         .hu-pill-row {{
             display: flex;
             flex-wrap: wrap;
-            gap: 0.4rem;
-            margin-top: 0.45rem;
+            gap: 0.35rem;
+            margin-top: 0.6rem;
         }}
         .hu-pill {{
-            font-size: 0.72rem;
-            padding: 0.15rem 0.5rem;
-            border-radius: 6px;
-            background: var(--hu-soft);
-            border: 1px solid var(--hu-border);
-            opacity: 0.92;
-        }}
-        div.stButton > button[kind="primary"] {{
-            background-color: var(--hu-primary);
-            border-color: var(--hu-primary);
-            color: #FFFFFF;
-            border-radius: 10px;
+            font-size: 0.7rem;
             font-weight: 600;
-            padding-top: 0.55rem;
-            padding-bottom: 0.55rem;
-            transition: all 0.15s ease;
+            padding: 0.16rem 0.52rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.18);
+            color: #FFFFFF;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+        }}
+
+        /* Menu lateral como botões-pílula limpos (esconde a bolinha de rádio na sidebar) */
+        [data-testid="stSidebar"] [role="radiogroup"] {{
+            gap: 0.3rem;
+        }}
+        [data-testid="stSidebar"] [role="radiogroup"] label {{
+            padding: 0.52rem 0.78rem;
+            border-radius: 11px;
+            border: 1px solid transparent;
+            transition: all 0.16s ease;
+            margin-bottom: 0 !important;
+        }}
+        [data-testid="stSidebar"] [role="radiogroup"] label:hover {{
+            background: var(--hu-soft);
+            border-color: var(--hu-border);
+        }}
+        [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
+            background: var(--hu-soft-strong);
+            border: 1px solid var(--hu-border);
+            border-left: 4px solid var(--hu-primary);
+            font-weight: 700;
+        }}
+        [data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {{
+            display: none !important;
+        }}
+
+        /* Troca o vermelho padrão dos widgets nativos pela cor da paleta */
+        [data-baseweb="radio"] input:checked + div,
+        [data-baseweb="checkbox"] input:checked + div {{
+            background-color: var(--hu-primary) !important;
+            border-color: var(--hu-primary) !important;
+        }}
+        .stTabs [data-baseweb="tab-list"] {{
+            gap: 0.45rem;
+            border-bottom: 1px solid var(--hu-border);
+        }}
+        .stTabs [data-baseweb="tab"] {{
+            border-radius: 10px 10px 0 0;
+            padding: 0.5rem 1rem;
+            font-weight: 600;
+        }}
+        .stTabs [aria-selected="true"] {{
+            color: var(--hu-primary) !important;
+            background: var(--hu-soft) !important;
+        }}
+        .stTabs [data-baseweb="tab-highlight"] {{
+            background-color: var(--hu-primary) !important;
+        }}
+
+        /* Inputs e File Uploader mais agradáveis */
+        textarea, input[type="text"] {{
+            border-radius: 11px !important;
+        }}
+        [data-testid="stFileUploaderDropzone"] {{
+            border-radius: 13px !important;
+            border: 1.5px dashed var(--hu-border) !important;
+            background: var(--hu-soft) !important;
+        }}
+
+        /* Botões modernos */
+        div.stButton > button[kind="primary"] {{
+            background: linear-gradient(135deg, var(--hu-primary) 0%, var(--hu-accent) 100%);
+            border: none;
+            color: #FFFFFF;
+            border-radius: 11px;
+            font-weight: 700;
+            padding: 0.62rem 1.1rem;
+            box-shadow: 0 4px 12px var(--hu-glow);
+            transition: all 0.16s ease;
         }}
         div.stButton > button[kind="primary"]:hover {{
-            background-color: var(--hu-accent);
-            border-color: var(--hu-accent);
+            filter: brightness(1.06);
             transform: translateY(-1px);
+            box-shadow: 0 6px 16px var(--hu-glow);
         }}
         div.stButton > button[kind="secondary"] {{
-            border-radius: 9px;
-            font-weight: 500;
+            border-radius: 10px;
+            font-weight: 600;
+            border: 1px solid var(--hu-border);
+            transition: all 0.15s ease;
+        }}
+        div.stButton > button[kind="secondary"]:hover {{
+            border-color: var(--hu-primary);
+            background: var(--hu-soft);
         }}
         div.stDownloadButton > button {{
-            border-radius: 9px;
+            border-radius: 10px;
             font-weight: 600;
+        }}
+
+        /* Cards explicativos do Copiloto Clínico */
+        .cop-card {{
+            border-radius: 14px;
+            padding: 0.85rem 0.95rem;
+            border: 1.5px solid var(--hu-border);
+            background: var(--hu-soft);
+            min-height: 118px;
+            margin-bottom: 0.45rem;
+            transition: all 0.15s ease;
+        }}
+        .cop-card-active {{
+            border: 2px solid var(--hu-primary);
+            background: var(--hu-soft-strong);
+            box-shadow: 0 5px 16px var(--hu-glow);
+        }}
+        .cop-card-title {{
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 0.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.4rem;
+        }}
+        .cop-card-desc {{
+            font-size: 0.81rem;
+            opacity: 0.86;
+            line-height: 1.42;
+            margin: 0;
+        }}
+        .cop-active-banner {{
+            padding: 0.8rem 1rem;
+            border-radius: 12px;
+            border-left: 4px solid var(--hu-primary);
+            background: var(--hu-soft);
+            margin-bottom: 0.8rem;
+            font-size: 0.86rem;
+            line-height: 1.5;
         }}
         </style>
         """,
@@ -687,18 +968,23 @@ def cabecalho_modulo(icone: str, titulo: str, subtitulo: str, badge: str = ""):
     if badge:
         badges_html += f"<span class='hu-badge'>{badge}</span>"
     if prefs.get("estilo_detalhe") and prefs["estilo_detalhe"] != "Equilibrado":
-        badges_html += f" <span class='hu-badge'>Estilo: {prefs['estilo_detalhe']}</span>"
+        badges_html += f"<span class='hu-badge'>Estilo: {prefs['estilo_detalhe']}</span>"
     if prefs.get("caixa_alta"):
-        badges_html += " <span class='hu-badge'>CAIXA ALTA</span>"
+        badges_html += "<span class='hu-badge'>CAIXA ALTA</span>"
 
     st.markdown(
         f"""
-        <div class="hu-header">
-            <div class="hu-header-top">
-                <h2>{icone} {titulo}</h2>
-                <div>{badges_html}</div>
+        <div class="hu-hero">
+            <div class="hu-hero-row">
+                <div class="hu-hero-left">
+                    <div class="hu-hero-icon">{icone}</div>
+                    <div>
+                        <h2>{titulo}</h2>
+                        <p>{subtitulo}</p>
+                    </div>
+                </div>
+                <div class="hu-badges">{badges_html}</div>
             </div>
-            <p>{subtitulo}</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -746,9 +1032,7 @@ def bloco_entrada_audio(chave: str, label: str = "🎙️ Ditar por áudio (opci
         return None
     with st.expander(label, expanded=False):
         st.caption("Grave direto pelo microfone do celular ou computador. Pode falar fora de ordem que a IA organiza.")
-        audio = st.audio_input("Clique no microfone para gravar:", key=f"aud_{chave}")
-        return audio
-    return None
+        return st.audio_input("Clique no microfone para gravar:", key=f"aud_{chave}")
 
 
 def extrair_anexo_audio(audio_obj) -> list[tuple[str, bytes]]:
@@ -775,7 +1059,7 @@ def consumir_prefill(chave_prefill: str, chave_widget: str):
 
 
 # ---------------------------------------------------------------------------
-# FUNÇÕES CLÍNICAS, IA E PREENCHIMENTO DE DOCUMENTOS (PRESERVADAS INTEGRALMENTE)
+# FUNÇÕES CLÍNICAS, IA E PREENCHIMENTO DE DOCUMENTOS (INTACTAS)
 # ---------------------------------------------------------------------------
 def _sanitizar_nome_paciente(nome: str) -> str:
     s = " ".join((nome or "").split()).strip()
@@ -2109,7 +2393,6 @@ def renderizar_saida_editavel(
     api_key: str,
     habilitar_atalhos_clinicos: bool = False,
 ):
-    # Aplica eventual texto refinado pendente antes de instanciar o text_area
     pending_key = f"_pending_{chave_estado}"
     if pending_key in st.session_state:
         st.session_state[chave_estado] = st.session_state.pop(pending_key)
@@ -2156,7 +2439,7 @@ def renderizar_saida_editavel(
                 if st.button("📝 Revisar português", key=f"ref_rev_{chave_estado}", use_container_width=True):
                     acao_rapida = "Corrija erros de português, digitação, concordância e padronize abreviações médicas preservando integralmente a estrutura."
             with r4:
-                if st.button("🔠 Converter CAIXA ALTA", key=f"ref_up_{chave_estado}", use_container_width=True):
+                if st.button("🔠 CAIXA ALTA", key=f"ref_up_{chave_estado}", use_container_width=True):
                     st.session_state[pending_key] = texto_editado.upper()
                     st.rerun()
 
@@ -2191,7 +2474,6 @@ def renderizar_saida_editavel(
                     except Exception as e:
                         st.error(f"Erro ao refinar: {e}")
 
-        # Barra de downloads
         c1, c2 = st.columns(2)
         with c1:
             st.download_button(
@@ -2212,7 +2494,6 @@ def renderizar_saida_editavel(
                 key=f"dl_docx_{chave_estado}",
             )
 
-        # Fluxo integrado para outros módulos
         if habilitar_atalhos_clinicos:
             st.markdown("<div style='height:0.35rem;'></div>", unsafe_allow_html=True)
             st.caption("🔗 Continuar fluxo com este texto:")
@@ -2243,7 +2524,7 @@ if not api_key:
         api_key = ""
 
 # ---------------------------------------------------------------------------
-# BARRA LATERAL (NAVEGAÇÃO + STATUS + HISTÓRICO RÁPIDO)
+# BARRA LATERAL
 # ---------------------------------------------------------------------------
 with st.sidebar:
     perfil_label = prefs.get("nome_profissional") or "Documentação Clínica & Prescrições"
@@ -2271,7 +2552,6 @@ with st.sidebar:
 
     st.divider()
 
-    # Histórico da sessão
     hist = st.session_state["historico"]
     with st.expander(f"🕒 Histórico da sessão ({len(hist)})", expanded=False):
         if not hist:
@@ -2292,7 +2572,6 @@ with st.sidebar:
     st.caption(f"{status_api}  \n📁 {qtd_modelos} modelo(s) • ⚡ `{prefs['modelo_ia']}`")
 
 
-# Visualizador rápido de item aberto do histórico
 if st.session_state.get("hist_preview"):
     item_h = st.session_state["hist_preview"]
     with st.container(border=True):
@@ -2432,7 +2711,7 @@ elif pagina == "🧪 Extrator de Exames":
             )
         with c_ex2:
             destacar_alterados = st.checkbox(
-                "🚨 Gerar resumo de alterações críticas abaixo",
+                "🚨 Gerar radar de alterações críticas abaixo",
                 value=False,
                 help="Mantém o bloco de exames 100% limpo para o AGHU e mostra alertas clínicos em um painel separado.",
             )
@@ -2689,10 +2968,9 @@ elif pagina == "💊 Receituários":
             endereco_pac = ""
             prescritor = ""
 
-    # Kits rápidos personalizáveis
     kits = prefs.get("kits_receita", {})
     if kits:
-        with st.expander("⚡ Kits rápidos de prescrição (1 clique — edite em ⚙️ Personalização)", expanded=False):
+        with st.expander("⚡ Kits rápidos de prescrição (1 clique — personalize em ⚙️ Personalização)", expanded=False):
             cols_k = st.columns(min(len(kits), 4))
             for idx_k, (nome_kit, texto_kit) in enumerate(kits.items()):
                 with cols_k[idx_k % 4]:
@@ -2935,7 +3213,7 @@ elif pagina == "🗓️ Consultas Ambulatoriais":
 
 
 # ---------------------------------------------------------------------------
-# MÓDULO 6: COPILOTO CLÍNICO IA (NOVO)
+# MÓDULO 6: COPILOTO CLÍNICO IA (CARDS EXPLICATIVOS)
 # ---------------------------------------------------------------------------
 elif pagina == "🧠 Copiloto Clínico IA":
     consumir_prefill("_prefill_copiloto", "inp_copiloto")
@@ -2943,73 +3221,62 @@ elif pagina == "🧠 Copiloto Clínico IA":
     cabecalho_modulo(
         "🧠",
         "Copiloto Clínico IA",
-        "Auditoria de segurança clínica, passagem de plantão (SBAR), sumário de alta, escores automáticos, pedidos de parecer e orientações ao paciente.",
-        badge="Apoio à Decisão & Produtividade",
+        "Escolha abaixo uma das 6 inteligências especializadas para auditar casos, passar plantão, calcular escores ou gerar documentos clínicos.",
+        badge="6 Ferramentas Clínicas",
     )
 
-    ferramentas_copiloto = {
-        "🔍 Auditoria Clínica & Checagem de Segurança": (
-            "Faça uma auditoria clínica rigorosa e estruturada do caso enviado (para revisão interna com os staffs):\n"
-            "1. SINAIS DE ALERTA / RED FLAGS: achados vitais, clínicos ou laboratoriais críticos que merecem atenção imediata.\n"
-            "2. REVISÃO DE PRESCRIÇÃO E SEGURANÇA: interações relevantes, necessidade de ajuste de dose por função renal/hepática, duração de antimicrobianos.\n"
-            "3. PROFILAXIAS E CHECKLIST DE ENFERMARIA: avaliar TEV, úlcera de estresse, controle glicêmico, retirada precoce de dispositivos/sondas.\n"
-            "4. DIAGNÓSTICOS DIFERENCIAIS E SUGESTÕES DE CONDUTA/PENDÊNCIAS: pontos relevantes a discutir na visita.\n"
-            "Seja direto, objetivo e baseado em evidências (sem inventar dados ausentes)."
-        ),
-        "🔄 Passagem de Plantão (SBAR)": (
-            "Transforme o caso enviado em uma passagem de plantão ultra-objetiva no formato SBAR pronta para leitura rápida:\n"
-            "- SITUAÇÃO (quem é, DIH/DPO, motivo da internação e status atual)\n"
-            "- BACKGROUND (comorbidades-chave, alergias, antibióticos/dispositivos e eventos marcantes)\n"
-            "- AVALIAÇÃO (estabilidade atual, controles relevantes e últimos exames alterados)\n"
-            "- RECOMENDAÇÕES / PENDÊNCIAS DO PLANTÃO (o que vigiar, exames a checar e condutas se piorar)\n"
-            "Texto puro limpo e compacto."
-        ),
-        "🏥 Sumário de Alta Hospitalar": (
-            "Redija um SUMÁRIO DE ALTA HOSPITALAR completo em texto puro pronto para o AGHU contendo:\n"
-            "# RESUMO DA INTERNAÇÃO (período, motivo da admissão, evolução resumida e procedimentos realizados)\n"
-            "# DIAGNÓSTICOS DE ALTA\n"
-            "# PRINCIPAIS EXAMES COMPLEMENTARES\n"
-            "# MEDICAÇÕES DE ALTA E AJUSTES REALIZADOS\n"
-            "# PENDÊNCIAS E RETORNO AMBULATORIAL\n"
-            "# ORIENTAÇÕES E SINAIS DE ALARME PARA RETORNO À EMERGÊNCIA\n"
-            "Não invente datas ou dados ausentes (deixe espaço em branco limpo)."
-        ),
-        "🧮 Calculadoras & Escores Automáticos": (
-            "Analise o caso clínico abaixo, identifique TODOS os escores clínicos relevantes para o cenário "
-            "(ex.: CHA2DS2-VASc, HAS-BLED, Wells TEP/TVP, CURB-65, Child-Pugh, MELD, RCRI/Lee, CKD-EPI, GRACE, TIMI, NEWS2, Glasgow, qSOFA, SOFA, Framingham etc.) "
-            "e calcule cada um passo a passo usando APENAS os dados fornecidos:\n"
-            "- Mostre os critérios pontuados e a pontuação total.\n"
-            "- Informe a estratificação de risco e implicação prática.\n"
-            "- Se faltar alguma variável para fechar um escore importante, indique claramente qual dado falta."
-        ),
-        "📨 Pedido de Parecer / Justificativa": (
-            "Redija um PEDIDO DE PARECER médico conciso, formal e completo pronto para colar no AGHU (ou justificativa de antimicrobiano/vaga de UTI conforme o texto enviado):\n"
-            "- Saudação objetiva à especialidade solicitada.\n"
-            "- Resumo do caso (idade, DIH/DPO, diagnóstico principal, comorbidades, exames essenciais e tratamentos em curso).\n"
-            "- Pergunta clínica clara e motivo exato da solicitação.\n"
-            "Texto puro limpo, sem Markdown."
-        ),
-        "🗣️ Orientações de Alta para o Paciente (Linguagem Simples)": (
-            "Escreva uma folha de ORIENTAÇÕES DE ALTA em português simples, acolhedor e fácil de entender para o paciente e familiares:\n"
-            "- Explicação clara do problema de saúde (sem jargões).\n"
-            "- Como organizar os remédios e cuidados em casa (dieta, curativos, atividade física).\n"
-            "- Sinais de alarme (quando procurar pronto-socorro imediatamente).\n"
-            "- Próximos passos / retornos.\n"
-            "Texto puro limpo, pronto para imprimir ou enviar."
-        ),
-    }
+    # Grade 3x2 de cartões explicativos clicáveis
+    st.markdown("##### Selecione a habilidade que deseja usar:")
+    modo_atual_id = st.session_state.get("copiloto_modo_id", COPILOTO_MODOS[0]["id"])
 
+    for linha_idx in (0, 3):
+        cols_cop = st.columns(3)
+        for col_idx, modo in enumerate(COPILOTO_MODOS[linha_idx : linha_idx + 3]):
+            ativo = modo["id"] == modo_atual_id
+            classe_card = "cop-card cop-card-active" if ativo else "cop-card"
+            selo_ativo = "<span class='hu-badge'>Ativo</span>" if ativo else ""
+            with cols_cop[col_idx]:
+                st.markdown(
+                    f"""
+                    <div class="{classe_card}">
+                        <div class="cop-card-title">
+                            <span>{modo['icone']} {modo['titulo']}</span>
+                            {selo_ativo}
+                        </div>
+                        <p class="cop-card-desc">{modo['resumo']}</p>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                if st.button(
+                    "✅ Selecionado" if ativo else "Usar esta função",
+                    key=f"btn_cop_modo_{modo['id']}",
+                    type="primary" if ativo else "secondary",
+                    use_container_width=True,
+                ):
+                    st.session_state["copiloto_modo_id"] = modo["id"]
+                    st.rerun()
+
+    modo_sel = next((m for m in COPILOTO_MODOS if m["id"] == modo_atual_id), COPILOTO_MODOS[0])
+
+    st.markdown("")
     with st.container(border=True):
-        modo_copiloto = st.radio(
-            "Escolha a inteligência que deseja aplicar:",
-            list(ferramentas_copiloto.keys()),
-            horizontal=True,
+        st.markdown(
+            f"""
+            <div class="cop-active-banner">
+                <strong>{modo_sel['icone']} Modo ativo: {modo_sel['titulo']}</strong><br>
+                <span>📥 <strong>O que enviar:</strong> {modo_sel['entrada']}</span> &nbsp;•&nbsp;
+                <span>📤 <strong>O que você recebe:</strong> {modo_sel['entrega']}</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
+
         dados_copiloto = st.text_area(
             "Cole a evolução, exames, prescrição ou descreva o caso:",
             key="inp_copiloto",
-            height=220,
-            placeholder="Cole aqui uma evolução do AGHU, lista de exames, dúvidas de conduta ou peça um parecer específico...",
+            height=215,
+            placeholder="Cole aqui a evolução do AGHU, lista de exames, prescrição ou resumo do caso...",
         )
         pedido_extra_cop = st.text_input(
             "Direcionamento extra (opcional):",
@@ -3022,7 +3289,11 @@ elif pagina == "🧠 Copiloto Clínico IA":
             accept_multiple_files=True,
             key="up_cop",
         )
-        rodar_cop = st.button("🚀 Executar Análise Inteligente", type="primary", use_container_width=True)
+        rodar_cop = st.button(
+            f"🚀 Executar: {modo_sel['titulo']}",
+            type="primary",
+            use_container_width=True,
+        )
 
     if rodar_cop:
         anexos_audio = extrair_anexo_audio(audio_cop)
@@ -3032,23 +3303,23 @@ elif pagina == "🧠 Copiloto Clínico IA":
             extra_txt = f"\nDIRECIONAMENTO ESPECÍFICO DO USUÁRIO: {pedido_extra_cop.strip()}\n" if pedido_extra_cop.strip() else ""
             prefs_prompt = construir_preferencias_prompt(incluir_assinatura=False)
             prompt_cop = (
-                f"Você é o Copiloto Clínico IA do HU-UFMA atuando no modo: {modo_copiloto}.\n\n"
-                f"{ferramentas_copiloto[modo_copiloto]}\n"
+                f"Você é o Copiloto Clínico IA do HU-UFMA atuando no modo: {modo_sel['titulo']}.\n\n"
+                f"{modo_sel['prompt']}\n"
                 f"{extra_txt}\n"
                 f"{REGRA_NOME_OBRIGATORIA}\n"
                 f"{prefs_prompt}\n\n"
                 f"DADOS DO CASO:\n{dados_copiloto}"
             )
             arquivos = [(f.name, f.getvalue()) for f in anexos_cop or []] + anexos_audio
-            with st.spinner("Processando análise clínica..."):
+            with st.spinner(f"Processando {modo_sel['titulo']}..."):
                 try:
                     out_cop = chamar_ia(api_key, prompt_cop, arquivos, temperature=0.15)
                     st.session_state["out_copiloto"] = out_cop
-                    registrar_historico("Copiloto IA", modo_copiloto, out_cop)
+                    registrar_historico("Copiloto IA", modo_sel["titulo"], out_cop)
                 except Exception as e:
                     st.error(f"Erro: {e}")
 
-    renderizar_saida_editavel("out_copiloto", modo_copiloto, "copiloto_huufma", api_key=api_key)
+    renderizar_saida_editavel("out_copiloto", modo_sel["titulo"], "copiloto_huufma", api_key=api_key)
 
 
 # ---------------------------------------------------------------------------
@@ -3103,7 +3374,7 @@ elif pagina == "📂 Acervo de Modelos":
 
 
 # ---------------------------------------------------------------------------
-# MÓDULO 8: PERSONALIZAÇÃO DO USUÁRIO (NOVO)
+# MÓDULO 8: PERSONALIZAÇÃO DO USUÁRIO
 # ---------------------------------------------------------------------------
 elif pagina == "⚙️ Personalização":
     cabecalho_modulo(
