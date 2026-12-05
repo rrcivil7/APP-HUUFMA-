@@ -18,6 +18,7 @@ from docxtpl import DocxTemplate
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+import pacientes_db as pdb
 
 load_dotenv()
 
@@ -128,6 +129,7 @@ PREFS_PADRAO = {
 
 MODULOS_NAV = [
     "🩺 Evoluções (CM / CC)",
+    "🛏️ Meus Pacientes",
     "🧪 Extrator de Exames",
     "📋 Documentos Administrativos",
     "💊 Receituários",
@@ -2812,12 +2814,18 @@ prefs = st.session_state["prefs"]
 aplicar_css_dinamico(prefs)
 ativar_cola_print_global()
 
-api_key = os.getenv("GEMINI_API_KEY", "")
+if "byok_api_key" not in st.session_state:
+    st.session_state["byok_api_key"] = ""
+
+api_key = st.session_state["byok_api_key"].strip()
+usando_chave_propria = bool(api_key)
 if not api_key:
-    try:
-        api_key = st.secrets["GEMINI_API_KEY"]
-    except Exception:
-        api_key = ""
+    api_key = os.getenv("GEMINI_API_KEY", "")
+    if not api_key:
+        try:
+            api_key = st.secrets["GEMINI_API_KEY"]
+        except Exception:
+            api_key = ""
 
 # ---------------------------------------------------------------------------
 # BARRA LATERAL
@@ -2862,7 +2870,29 @@ with st.sidebar:
 
     st.divider()
     qtd_modelos = len(listar_modelos_salvos())
-    status_api = "🟢 IA conectada" if api_key else "🔴 Chave API não configurada"
+    with st.expander("🔑 Usar minha chave Gemini (opcional)", expanded=False):
+        nova_key = st.text_input(
+            "Cole sua GEMINI_API_KEY:",
+            value=st.session_state["byok_api_key"],
+            type="password",
+            placeholder="AIza...",
+        )
+        ck1, ck2 = st.columns(2)
+        with ck1:
+            if st.button("Salvar chave", use_container_width=True):
+                st.session_state["byok_api_key"] = nova_key.strip()
+                st.rerun()
+        with ck2:
+            if st.button("Limpar", use_container_width=True):
+                st.session_state["byok_api_key"] = ""
+                st.rerun()
+
+    if usando_chave_propria:
+        status_api = "🟢 Usando SUA chave Gemini"
+    elif api_key:
+        status_api = "🔵 Usando chave do servidor"
+    else:
+        status_api = "🔴 Chave API não configurada"
     st.caption(f"{status_api}  \n📁 {qtd_modelos} modelo(s) • ⚡ `{prefs['modelo_ia']}`")
 
 
@@ -2882,7 +2912,135 @@ if st.session_state.get("hist_preview"):
 # ---------------------------------------------------------------------------
 # MÓDULO 1: EVOLUÇÕES DE ENFERMARIA + EXTRATOR RÁPIDO DE CONTROLES 24H
 # ---------------------------------------------------------------------------
-if pagina == "🩺 Evoluções (CM / CC)":
+if pagina == "🛏️ Meus Pacientes":
+    cabecalho_modulo(
+        "🛏️",
+        "Meus Pacientes por Leito",
+        "Organize seus pacientes internados e dispare a evolução do dia em 1 clique.",
+        badge="Leitos • Evolução Rápida",
+    )
+
+    logado = pdb.usuario_logado()
+    sem_login = pdb.usando_modo_sem_login()
+
+    if not logado and not sem_login:
+        with st.container(border=True):
+            st.markdown("#### Como você deseja usar a lista de leitos?")
+            col_op1, col_op2 = st.columns(2)
+
+            with col_op1:
+                st.info("**⚡ Sem Login (Uso Imediato)**\nNão pede e-mail nem senha. Os pacientes ficam salvos apenas enquanto esta aba estiver aberta.")
+                if st.button("Usar agora sem criar conta", type="primary", use_container_width=True):
+                    pdb.ativar_modo_sem_login()
+                    st.rerun()
+
+            with col_op2:
+                st.success("**☁️ Com Login (Sincronizado na Nuvem)**\nSalva seus pacientes na sua conta para acessar no celular e no computador.")
+                tab_l, tab_c = st.tabs(["Entrar", "Criar conta"])
+                with tab_l:
+                    em_l = st.text_input("E-mail:", key="sb_em_l")
+                    sn_l = st.text_input("Senha:", type="password", key="sb_sn_l")
+                    if st.button("Entrar", use_container_width=True, key="btn_sb_l"):
+                        ok, msg = pdb.fazer_login(em_l, sn_l)
+                        (st.success if ok else st.error)(msg)
+                        if ok:
+                            st.rerun()
+                with tab_c:
+                    em_c = st.text_input("Seu e-mail:", key="sb_em_c")
+                    sn_c = st.text_input("Crie uma senha (mín. 6 dígitos):", type="password", key="sb_sn_c")
+                    if st.button("Criar conta", use_container_width=True, key="btn_sb_c"):
+                        ok, msg = pdb.criar_conta(em_c, sn_c)
+                        (st.success if ok else st.error)(msg)
+                        if ok:
+                            st.rerun()
+    else:
+        b_top1, b_top2 = st.columns([4, 1.3])
+        with b_top1:
+            if logado:
+                st.caption(f"☁️ Conectado na nuvem como **{logado['email']}**")
+            else:
+                st.caption("⚡ **Modo sem login ativo** (os dados serão apagados ao fechar esta aba)")
+        with b_top2:
+            if st.button("🚪 Sair / Trocar modo", use_container_width=True):
+                pdb.fazer_logout()
+                pdb.sair_modo_sem_login()
+                st.rerun()
+
+        editando = st.session_state.get("_pac_editando")
+        titulo_form = f"✏️ Editando Leito {editando['leito']}" if editando else "➕ Adicionar Paciente / Leito"
+        with st.expander(titulo_form, expanded=bool(editando)):
+            fc1, fc2, fc3, fc4 = st.columns([1, 2, 1.3, 1.5])
+            with fc1:
+                f_leito = st.text_input("Leito*:", value=editando["leito"] if editando else "", placeholder="1235B")
+            with fc2:
+                f_id = st.text_input("Iniciais / Idade*:", value=editando["identificacao"] if editando else "", placeholder="M.S.S., 68a")
+            with fc3:
+                f_pront = st.text_input("Prontuário:", value=editando["prontuario"] if editando else "", placeholder="1655493")
+            with fc4:
+                op_enf = ["Clínica Médica", "Clínica Cirúrgica"]
+                idx_e = op_enf.index(editando["enfermaria"]) if (editando and editando.get("enfermaria") in op_enf) else 0
+                f_enf = st.selectbox("Enfermaria:", op_enf, index=idx_e)
+
+            dt_def = date.today()
+            if editando and editando.get("data_admissao"):
+                try:
+                    dt_def = date.fromisoformat(str(editando["data_admissao"])[:10])
+                except ValueError:
+                    pass
+            f_adm = st.date_input("Data de Admissão:", value=dt_def, format="DD/MM/YYYY")
+            f_ev = st.text_area("Última Evolução:", value=editando["ultima_evolucao"] if editando else "", height=130)
+            f_presc = st.text_area("Prescrição Vigente:", value=editando["prescricao_vigente"] if editando else "", height=85)
+            f_ex = st.text_area("Exames Recentes:", value=editando["exames_recentes"] if editando else "", height=85)
+            f_pend = st.text_area("Pendências:", value=editando["pendencias"] if editando else "", height=85)
+
+            if st.button("💾 Salvar Paciente", type="primary", use_container_width=True):
+                if not f_leito.strip() or not f_id.strip():
+                    st.warning("Preencha o Leito e as Iniciais.")
+                else:
+                    pdb.salvar_paciente(
+                        {
+                            "leito": f_leito,
+                            "identificacao": f_id,
+                            "prontuario": f_pront,
+                            "enfermaria": f_enf,
+                            "data_admissao": f_adm,
+                            "status": editando["status"] if editando else "Internado",
+                            "ultima_evolucao": f_ev,
+                            "prescricao_vigente": f_presc,
+                            "exames_recentes": f_ex,
+                            "pendencias": f_pend,
+                        },
+                        paciente_id=editando["id"] if editando else None,
+                    )
+                    st.session_state.pop("_pac_editando", None)
+                    st.rerun()
+
+        pacientes = pdb.listar_pacientes(status="Internado")
+        if not pacientes:
+            st.info("Nenhum paciente cadastrado ainda. Clique em **➕ Adicionar Paciente / Leito** acima.")
+        else:
+            for pac in pacientes:
+                with st.container(border=True):
+                    ci, ca = st.columns([3.5, 2.2])
+                    with ci:
+                        st.markdown(f"#### 🛏️ Leito {pac['leito']} — {pac['identificacao']} ({pac['enfermaria']})")
+                        if pac.get("pendencias"):
+                            st.caption(f"📌 Pendências: {pac['pendencias'][:160]}")
+                    with ca:
+                        if st.button("🩺 Evoluir Hoje", key=f"ev_{pac['id']}", type="primary", use_container_width=True):
+                            st.session_state["paciente_ativo_ev"] = pac
+                            navegar_com_dados("🩺 Evoluções (CM / CC)", "_prefill_ev_dados", pdb.montar_texto_prefill_evolucao(pac))
+                        b1, b2 = st.columns(2)
+                        with b1:
+                            if st.button("✏️ Editar", key=f"ed_{pac['id']}", use_container_width=True):
+                                st.session_state["_pac_editando"] = pac
+                                st.rerun()
+                        with b2:
+                            if st.button("🗑️ Excluir", key=f"dl_{pac['id']}", use_container_width=True):
+                                pdb.excluir_paciente(pac["id"])
+                                st.rerun()
+
+elif pagina == "🩺 Evoluções (CM / CC)":
     consumir_prefill("_prefill_ev_dados", "inp_dados_clinicos")
 
     cabecalho_modulo(
@@ -2983,6 +3141,11 @@ if pagina == "🩺 Evoluções (CM / CC)":
                         out_txt = chamar_ia(api_key, prompt, arquivos, temperature=0.1)
                         st.session_state["out_evolucao"] = out_txt
                         registrar_historico("Evoluções", f"Evolução • {enfermaria}", out_txt)
+                        pac_ativo = st.session_state.get("paciente_ativo_ev")
+                        if pac_ativo:
+                            pdb.atualizar_evolucao_paciente(pac_ativo["id"], out_txt)
+                            st.session_state["paciente_ativo_ev"]["ultima_evolucao"] = out_txt
+                            st.toast(f"Leito {pac_ativo['leito']} atualizado automaticamente!")
                     except Exception as e:
                         st.error(f"Erro: {e}")
 
