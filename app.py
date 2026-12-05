@@ -3461,13 +3461,21 @@ elif pagina == "🩺 Evoluções (CM / CC)":
                 except Exception as e:
                     st.error(f"Erro: {e}")
 
-    renderizar_saida_editavel(
-        "out_evolucao",
-        f"Evolução - {setor_cabecalho}",
-        "evolucao_huufma",
-        api_key=api_key,
-        habilitar_atalhos_clinicos=True,
-    )
+    if st.session_state.get("out_evolucao"):
+        if st.button(
+            "📌 Manter como evolução atual (parcial do dia — usar como base para próximas atualizações)",
+            key="btn_manter_evolucao_parcial",
+            type="primary",
+            use_container_width=True,
+        ):
+            texto_atual = st.session_state["out_evolucao"]
+            st.session_state["_prefill_ev_ref"] = texto_atual
+            st.session_state["_prefill_ev_hoje"] = ""
+            if pac_ev_atual:
+                pdb.atualizar_evolucao_paciente(pac_ev_atual["id"], texto_atual)
+                st.session_state["paciente_ativo_ev"]["ultima_evolucao"] = texto_atual
+            st.toast("📌 Evolução parcial definida como base atual! Adicione novas alterações na caixa da direita.")
+            st.rerun()
 elif pagina == "🧪 Extrator de Exames":
     consumir_prefill("_prefill_ex_texto", "inp_texto_exames")
     cabecalho_modulo(
