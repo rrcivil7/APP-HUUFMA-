@@ -850,125 +850,25 @@ def legenda_cola_print():
 
 def aplicar_css_dinamico(prefs: dict):
     pal = PALETAS.get(prefs.get("paleta", "Azul Clínico HU-UFMA"), PALETAS["Azul Clínico HU-UFMA"])
-    escuro = prefs.get("tema", "Escuro") == "Escuro"
     compacto = prefs.get("densidade") == "Compacta"
     pad_top = "2.6rem" if compacto else "3.2rem"
     hdr_pad = "1rem 1.25rem" if compacto else "1.25rem 1.5rem"
-
-    if escuro:
-        bg_app = pal["dark_bg"]
-        bg_header = "rgba(11, 17, 32, 0.85)"
-        bg_sidebar = pal["dark_card"]
-        bg_card = pal["dark_card"]
-        bg_input = pal["dark_bg"]
-        bg_expander = pal["dark_card"]
-        bg_step = "rgba(255, 255, 255, 0.05)"
-        bg_sec_btn = "rgba(255, 255, 255, 0.07)"
-        bg_sec_btn_hover = "rgba(255, 255, 255, 0.14)"
-        bg_code = "#090E1A"
-        border_col = "rgba(148, 163, 184, 0.22)"
-        border_strong = "rgba(148, 163, 184, 0.38)"
-        text_main = "#E2E8F0"
-        text_title = "#F8FAFC"
-        text_muted = "#94A3B8"
-        placeholder_col = "#64748B"
-        accent_ui = pal["dark_accent"]
-        hero_bg = pal["dark_hero"]
-        shadow_card = "0 4px 16px rgba(0, 0, 0, 0.32)"
-        active_tint = "rgba(255, 255, 255, 0.08)"
-        color_scheme = "dark"
-    else:
-        bg_app = pal["light_bg"]
-        bg_header = "rgba(248, 250, 252, 0.92)"
-        bg_sidebar = "#FFFFFF"
-        bg_card = pal["light_card"]
-        bg_input = "#FFFFFF"
-        bg_expander = "#FFFFFF"
-        bg_step = "rgba(15, 23, 42, 0.045)"
-        bg_sec_btn = "#F8FAFC"
-        bg_sec_btn_hover = "#EEF2F6"
-        bg_code = "#F1F5F9"
-        border_col = "#DCE3EC"
-        border_strong = "#CBD5E1"
-        text_main = "#1E293B"
-        text_title = "#0F172A"
-        text_muted = "#475569"
-        placeholder_col = "#64748B"
-        accent_ui = pal["accent"]
-        hero_bg = pal["light_hero"]
-        shadow_card = "0 2px 10px rgba(15, 23, 42, 0.05)"
-        active_tint = "rgba(15, 23, 42, 0.06)"
-        color_scheme = "light"
 
     css = textwrap.dedent(
         f"""<style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root {{
-    color-scheme: {color_scheme};
     --hu-primary: {pal['primary']};
-    --hu-accent: {accent_ui};
-    --hu-bg: {bg_app};
-    --hu-card: {bg_card};
-    --hu-input: {bg_input};
-    --hu-border: {border_col};
-    --hu-border-strong: {border_strong};
-    --hu-text: {text_main};
-    --hu-title: {text_title};
-    --hu-muted: {text_muted};
+    --hu-accent: {pal['accent']};
+    --hu-border: rgba(128, 138, 156, 0.28);
+    --hu-surface-tint: rgba(128, 138, 156, 0.08);
+    --hu-surface-hover: rgba(128, 138, 156, 0.14);
 }}
-html, body, [class*="css"], .stApp {{
+html, body, [class*="css"] {{
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background-color: var(--hu-bg) !important;
-    color: var(--hu-text) !important;
-}}
-[data-testid="stHeader"] {{
-    background-color: {bg_header} !important;
-}}
-[data-testid="stSidebar"] {{
-    background-color: {bg_sidebar} !important;
-    border-right: 1px solid var(--hu-border) !important;
 }}
 [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
     padding-top: 1.2rem !important;
-}}
-[data-testid="stWidgetLabel"],
-[data-testid="stWidgetLabel"] p,
-[data-testid="stWidgetLabel"] label,
-[data-testid="stRadio"] label,
-[data-testid="stRadio"] label p,
-[data-testid="stCheckbox"] label,
-[data-testid="stCheckbox"] label p,
-[data-testid="stMarkdownContainer"] p,
-[data-testid="stMarkdownContainer"] li,
-[data-testid="stCaptionContainer"],
-[data-testid="stCaptionContainer"] p,
-[data-testid="stSidebar"] label,
-[data-testid="stSidebar"] p,
-[data-testid="stSidebar"] span,
-[data-testid="stFileUploaderDropzoneInstructions"] span,
-[data-testid="stFileUploaderDropzoneInstructions"] small {{
-    color: var(--hu-text) !important;
-}}
-h1, h2, h3, h4, h5, h6, strong {{
-    color: var(--hu-title) !important;
-}}
-button[data-baseweb="tab"] {{
-    color: var(--hu-muted) !important;
-    background: transparent !important;
-}}
-button[data-baseweb="tab"][aria-selected="true"] {{
-    color: var(--hu-accent) !important;
-    font-weight: 700 !important;
-}}
-code, pre, [data-testid="stCode"] code {{
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-    color: var(--hu-title) !important;
-    background-color: {bg_code} !important;
-}}
-[data-testid="stCode"] pre {{
-    background-color: {bg_code} !important;
-    border: 1.5px solid var(--hu-border-strong) !important;
-    border-radius: 10px !important;
 }}
 [data-testid="stDecoration"] {{
     display: none !important;
@@ -983,17 +883,14 @@ footer {{
 }}
 [data-testid="stVerticalBlockBorderWrapper"] {{
     border-radius: 14px !important;
-    border: 1.5px solid var(--hu-border) !important;
-    background-color: var(--hu-card) !important;
-    box-shadow: {shadow_card} !important;
+    border: 1px solid var(--hu-border) !important;
 }}
 .hu-hero {{
     padding: {hdr_pad};
     border-radius: 16px;
-    border: 1.5px solid var(--hu-border);
-    background: {hero_bg};
+    border: 1px solid var(--hu-border);
+    background: var(--secondary-background-color);
     margin-bottom: 1.15rem;
-    box-shadow: {shadow_card};
 }}
 .hu-hero-row {{
     display: flex;
@@ -1023,12 +920,11 @@ footer {{
     margin: 0;
     font-size: 1.38rem;
     font-weight: 800;
-    color: var(--hu-title) !important;
     line-height: 1.25;
 }}
 .hu-hero p {{
     margin: 0.25rem 0 0 0;
-    color: var(--hu-muted) !important;
+    opacity: 0.78;
     font-size: 0.9rem;
 }}
 .hu-badges {{
@@ -1041,7 +937,7 @@ footer {{
     align-items: center;
     padding: 0.25rem 0.75rem;
     border-radius: 999px;
-    background: {active_tint};
+    background: var(--hu-surface-tint);
     border: 1.5px solid var(--hu-accent);
     color: var(--hu-accent) !important;
     font-size: 0.74rem;
@@ -1050,11 +946,10 @@ footer {{
 .hu-step-title {{
     font-size: 0.95rem;
     font-weight: 800;
-    color: var(--hu-title) !important;
     letter-spacing: 0.01em;
     padding: 0.45rem 0.8rem;
     border-left: 4px solid var(--hu-accent);
-    background: {bg_step};
+    background: var(--hu-surface-tint);
     border-radius: 0 8px 8px 0;
     margin-bottom: 0.7rem;
 }}
@@ -1099,18 +994,18 @@ footer {{
 [data-testid="stSidebar"] [role="radiogroup"] label {{
     padding: 0.55rem 0.8rem;
     border-radius: 10px;
-    background: {bg_card};
+    background: var(--background-color);
     border: 1px solid var(--hu-border);
     margin-bottom: 0 !important;
     width: 100%;
     transition: all 0.15s ease;
 }}
 [data-testid="stSidebar"] [role="radiogroup"] label:hover {{
-    background: {bg_sec_btn_hover};
+    background: var(--hu-surface-hover);
     border-color: var(--hu-accent);
 }}
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
-    background: {active_tint};
+    background: var(--hu-surface-tint);
     border: 1.5px solid var(--hu-accent);
     border-left: 5px solid var(--hu-accent);
     font-weight: 700;
@@ -1119,92 +1014,17 @@ footer {{
 [data-testid="stSidebar"] [role="radiogroup"] label input[type="radio"] {{
     display: none !important;
 }}
-/* Inputs, textareas e selectbox */
-textarea, input[type="text"], input[type="password"], [data-baseweb="select"] > div {{
-    background-color: var(--hu-input) !important;
-    color: var(--hu-title) !important;
-    border-radius: 10px !important;
-    border: 1.5px solid var(--hu-border-strong) !important;
-}}
-textarea::placeholder, input::placeholder {{
-    color: {placeholder_col} !important;
-    opacity: 1 !important;
-}}
-[data-baseweb="select"] svg {{
-    fill: var(--hu-text) !important;
-    color: var(--hu-text) !important;
-    background: transparent !important;
-}}
-[data-baseweb="select"] > div > div {{
-    background-color: transparent !important;
-}}
-textarea:focus, input[type="text"]:focus {{
-    border-color: var(--hu-accent) !important;
-    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22) !important;
-}}
-/* Campo de senha e olhinho perfeitamente integrados no claro e no escuro */
-[data-baseweb="input"],
-[data-baseweb="base-input"] {{
-    background-color: var(--hu-input) !important;
-}}
-[data-baseweb="input"] button,
-[data-baseweb="base-input"] button {{
-    background-color: transparent !important;
-    border: none !important;
-    color: var(--hu-text) !important;
-}}
-[data-baseweb="input"] button svg,
-[data-baseweb="base-input"] button svg {{
-    fill: var(--hu-text) !important;
-}}
-/* Caixas de alerta (st.info, st.success, st.warning, st.error) legíveis no claro e no escuro */
-[data-testid="stAlert"],
-[data-testid="stAlert"] > div,
-[data-testid="stNotification"] {{
-    background-color: {bg_step} !important;
-    border: 1.5px solid var(--hu-border-strong) !important;
-    border-left: 5px solid var(--hu-accent) !important;
-    border-radius: 12px !important;
-    color: var(--hu-text) !important;
-}}
-[data-testid="stAlert"] > div {{
-    border: none !important;
-}}
-[data-testid="stAlert"] p,
-[data-testid="stAlert"] strong,
-[data-testid="stAlert"] span,
-[data-testid="stAlert"] div {{
-    color: var(--hu-text) !important;
-}}
-[data-testid="stExpander"] {{
-    background-color: {bg_expander} !important;
-    border: 1px solid var(--hu-border) !important;
-    border-radius: 12px !important;
-}}
-[data-testid="stFileUploaderDropzone"] {{
-    border-radius: 12px !important;
-    border: 1.5px dashed var(--hu-border-strong) !important;
-    background: {bg_input} !important;
-}}
-/* Botão Upload dentro do FileUploader */
-[data-testid="stFileUploaderDropzone"] button {{
-    background-color: {bg_sec_btn} !important;
-    color: var(--hu-text) !important;
-    border: 1.5px solid var(--hu-border-strong) !important;
-    border-radius: 10px !important;
-    font-weight: 600 !important;
-}}
 .cop-card {{
     padding: 0.85rem 1rem;
     border-radius: 12px;
     border: 1.5px solid var(--hu-border);
-    background: var(--hu-card);
+    background: var(--secondary-background-color);
     min-height: 112px;
     margin-bottom: 0.45rem;
 }}
 .cop-card-active {{
     border-color: var(--hu-accent);
-    background: {active_tint};
+    background: var(--hu-surface-tint);
 }}
 .cop-card-title {{
     display: flex;
@@ -1213,12 +1033,11 @@ textarea:focus, input[type="text"]:focus {{
     gap: 0.4rem;
     font-weight: 800;
     font-size: 0.92rem;
-    color: var(--hu-title);
     margin-bottom: 0.35rem;
 }}
 .cop-card-desc {{
     font-size: 0.8rem;
-    color: var(--hu-muted);
+    opacity: 0.78;
     margin: 0;
     line-height: 1.38;
 }}
@@ -1226,23 +1045,9 @@ textarea:focus, input[type="text"]:focus {{
     padding: 0.7rem 0.95rem;
     border-radius: 10px;
     border-left: 4px solid var(--hu-accent);
-    background: {bg_step};
+    background: var(--hu-surface-tint);
     font-size: 0.85rem;
     margin-bottom: 0.8rem;
-}}
-/* Todos os botões padrão (inclusive botões sem kind="secondary" explícito) */
-div.stButton > button,
-div.stDownloadButton > button {{
-    background-color: {bg_sec_btn} !important;
-    color: var(--hu-text) !important;
-    border-radius: 10px !important;
-    font-weight: 600 !important;
-    border: 1.5px solid var(--hu-border-strong) !important;
-}}
-div.stButton > button:hover,
-div.stDownloadButton > button:hover {{
-    border-color: var(--hu-accent) !important;
-    background-color: {bg_sec_btn_hover} !important;
 }}
 /* Botões primários com a paleta escolhida */
 div.stButton > button[kind="primary"],
@@ -1264,59 +1069,9 @@ div.stButton > button[kind="primary"]:hover,
 div.stDownloadButton > button[kind="primary"]:hover {{
     filter: brightness(1.08);
 }}
-/* Corrige TODAS as janelas flutuantes (popovers, menus suspensos, calendários e tooltips) */
-[data-testid="stPopoverBody"],
-[data-baseweb="popover"] > div,
-[data-baseweb="popover"] [data-baseweb="menu"],
-[role="listbox"],
-[data-baseweb="calendar"],
-[role="dialog"] {{
-    background-color: var(--hu-card) !important;
-    color: var(--hu-text) !important;
-    border: 1.5px solid var(--hu-border-strong) !important;
-    box-shadow: {shadow_card} !important;
-}}
-[data-testid="stPopoverBody"] *,
-[role="listbox"] *,
-[data-baseweb="calendar"] * {{
-    color: var(--hu-text) !important;
-}}
-[role="option"]:hover,
-[role="option"][aria-selected="true"] {{
-    background-color: {bg_sec_btn_hover} !important;
-}}
-[data-baseweb="tooltip"] > div {{
-    background-color: var(--hu-card) !important;
-    color: var(--hu-text) !important;
-    border: 1px solid var(--hu-border-strong) !important;
-}}
 </style>"""
     )
     st.markdown(css, unsafe_allow_html=True)
-
-
-def cabecalho_modulo(icone: str, titulo: str, subtitulo: str, badge: str = ""):
-    prefs = st.session_state["prefs"]
-    badges_html = ""
-    if badge:
-        badges_html += f'<span class="hu-badge">{badge}</span>'
-    if prefs.get("estilo_detalhe") and prefs["estilo_detalhe"] != "Equilibrado":
-        badges_html += f'<span class="hu-badge">Estilo: {prefs["estilo_detalhe"]}</span>'
-    if prefs.get("caixa_alta"):
-        badges_html += '<span class="hu-badge">CAIXA ALTA</span>'
-
-    html_hero = (
-        '<div class="hu-hero">'
-        '<div class="hu-hero-row">'
-        '<div class="hu-hero-left">'
-        f'<div class="hu-hero-icon">{icone}</div>'
-        f'<div><h2>{titulo}</h2><p>{subtitulo}</p></div>'
-        '</div>'
-        f'<div class="hu-badges">{badges_html}</div>'
-        '</div>'
-        '</div>'
-    )
-    st.markdown(html_hero, unsafe_allow_html=True)
 
 
 def registrar_historico(modulo: str, titulo: str, texto: str):
@@ -3037,12 +2792,6 @@ with st.sidebar:
         '</div>'
     )
     st.markdown(html_brand, unsafe_allow_html=True)
-
-    tema_atual = prefs.get("tema", "Escuro")
-    rotulo_tema = "☀️ Mudar para Modo Claro" if tema_atual == "Escuro" else "🌙 Mudar para Modo Escuro"
-    if st.button(rotulo_tema, key="btn_toggle_tema_sidebar", use_container_width=True):
-        prefs["tema"] = "Claro" if tema_atual == "Escuro" else "Escuro"
-        st.rerun()
 
     pagina = st.radio(
         "Navegação",
