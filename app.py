@@ -2915,9 +2915,9 @@ if st.session_state.get("hist_preview"):
 if pagina == "🛏️ Meus Pacientes":
     cabecalho_modulo(
         "🛏️",
-        "Meus Pacientes por Leito",
-        "Organize seus pacientes internados e dispare a evolução do dia em 1 clique.",
-        badge="Leitos • Evolução Rápida",
+        "Central de Pacientes & Leitos",
+        "Cadastre por texto avulso, atualize a evolução intermediária ao longo do dia e dispare receitas, exames, APACs ou copiloto em 1 clique.",
+        badge="Multissetor • Rascunho Dinâmico • 1-Clique",
     )
 
     logado = pdb.usuario_logado()
@@ -2966,79 +2966,299 @@ if pagina == "🛏️ Meus Pacientes":
                 pdb.sair_modo_sem_login()
                 st.rerun()
 
+        # ------------------------------------------------------------------
+        # CADASTRO / EDIÇÃO COM EXTRAÇÃO AUTOMÁTICA DE INFORMAÇÕES AVULSAS
+        # ------------------------------------------------------------------
         editando = st.session_state.get("_pac_editando")
-        titulo_form = f"✏️ Editando Leito {editando['leito']}" if editando else "➕ Adicionar Paciente / Leito"
-        with st.expander(titulo_form, expanded=bool(editando)):
-            fc1, fc2, fc3, fc4 = st.columns([1, 2, 1.3, 1.5])
-            with fc1:
-                f_leito = st.text_input("Leito*:", value=editando["leito"] if editando else "", placeholder="1235B")
-            with fc2:
-                f_id = st.text_input("Iniciais / Idade*:", value=editando["identificacao"] if editando else "", placeholder="M.S.S., 68a")
-            with fc3:
-                f_pront = st.text_input("Prontuário:", value=editando["prontuario"] if editando else "", placeholder="1655493")
-            with fc4:
-                op_enf = ["Clínica Médica", "Clínica Cirúrgica"]
-                idx_e = op_enf.index(editando["enfermaria"]) if (editando and editando.get("enfermaria") in op_enf) else 0
-                f_enf = st.selectbox("Enfermaria:", op_enf, index=idx_e)
+        pre_auto = st.session_state.get("_pac_autopreenchido") or {}
+        base_form = editando if editando else pre_auto
 
-            dt_def = date.today()
-            if editando and editando.get("data_admissao"):
-                try:
-                    dt_def = date.fromisoformat(str(editando["data_admissao"])[:10])
-                except ValueError:
-                    pass
-            f_adm = st.date_input("Data de Admissão:", value=dt_def, format="DD/MM/YYYY")
-            f_ev = st.text_area("Última Evolução:", value=editando["ultima_evolucao"] if editando else "", height=130)
-            f_presc = st.text_area("Prescrição Vigente:", value=editando["prescricao_vigente"] if editando else "", height=85)
-            f_ex = st.text_area("Exames Recentes:", value=editando["exames_recentes"] if editando else "", height=85)
-            f_pend = st.text_area("Pendências:", value=editando["pendencias"] if editando else "", height=85)
-
-            if st.button("💾 Salvar Paciente", type="primary", use_container_width=True):
-                if not f_leito.strip() or not f_id.strip():
-                    st.warning("Preencha o Leito e as Iniciais.")
+        titulo_form = (
+            f"✏️ Editando Leito {editando['leito']} — {editando['identificacao']}"
+            if editando
+            else "➕ Adicionar Paciente / Leito (com Preenchimento Inteligente)"
+        )
+        with st.expander(titulo_form, expanded=bool(editando or pre_auto)):
+            st.markdown("##### ✨ Preenchimento Automático por Informações Avulsas")
+            st.caption(
+                "Cole qualquer evolução antiga, admissão, prescrição, print (`Ctrl + V`) ou dite por áudio — "
+                "a IA extrai e distribui automaticamente em todos os campos abaixo."
+            )
+            txt_avulso_novo = st.text_area(
+                "Informações avulsas do paciente:",
+                height=115,
+                key="inp_pac_avulso_topo",
+                placeholder="Ex.: Leito 1235B, LFB, 47 anos, prontuário 1655493, Enf. Cardiologia, admitido em 01/12/2026 após CRM...",
+            )
+            aud_pac_novo = bloco_entrada_audio("pac_avulso_topo", "🎙️ Ditar resumo do paciente por áudio (opcional)")
+            legenda_cola_print()
+            up_pac_novo = st.file_uploader(
+                "Cole (`Ctrl + V`) ou anexe print/PDF do paciente (opcional):",
+                type=["pdf", "png", "jpg", "jpeg", "webp", "txt", "wav", "mp3", "m4a"],
+                accept_multiple_files=True,
+                key="up_pac_avulso_topo",
+            )
+            if st.button("🪄 Extrair e Preencher Campos Automaticamente", key="btn_extrair_pac_avulso", use_container_width=True):
+                anx_aud = extrair_anexo_audio(aud_pac_novo)
+                if not txt_avulso_novo.strip() and not up_pac_novo and not anx_aud:
+                    st.warning("Cole um texto, print ou grave um áudio primeiro.")
                 else:
-                    pdb.salvar_paciente(
-                        {
-                            "leito": f_leito,
-                            "identificacao": f_id,
-                            "prontuario": f_pront,
-                            "enfermaria": f_enf,
-                            "data_admissao": f_adm,
-                            "status": editando["status"] if editando else "Internado",
-                            "ultima_evolucao": f_ev,
-                            "prescricao_vigente": f_presc,
-                            "exames_recentes": f_ex,
-                            "pendencias": f_pend,
-                        },
-                        paciente_id=editando["id"] if editando else None,
+                    prompt_extr_pac = (
+                        "Extraia os dados clínicos do paciente abaixo e retorne APENAS um JSON válido com as chaves exatas:\n"
+                        '{\n'
+                        '  "leito": "número/código do leito ou vazio",\n'
+                        '  "identificacao": "iniciais + idade (ex: L.F.B., 47a) — NUNCA coloque nome completo por privacidade",\n'
+                        '  "prontuario": "número do prontuário ou vazio",\n'
+                        '  "enfermaria": "nome do setor/enfermaria (ex: Cardiologia, UTI Cardiológica, Clínica Médica, Clínica Cirúrgica, Neurologia, etc.)",\n'
+                        '  "data_admissao": "AAAA-MM-DD se encontrada no texto ou vazio",\n'
+                        '  "ultima_evolucao": "evolução clínica estruturada ou resumo organizado do caso sem nome completo",\n'
+                        '  "prescricao_vigente": "lista de medicações em uso se houver",\n'
+                        '  "exames_recentes": "resumo compacto dos exames se houver",\n'
+                        '  "pendencias": "pendências clínicas se houver"\n'
+                        '}\n'
+                        "Não invente dados ausentes.\n\n"
+                        f"DADOS ENVIADOS:\n{txt_avulso_novo}"
                     )
+                    arqs_p = [(f.name, f.getvalue()) for f in up_pac_novo or []] + anx_aud
+                    with st.spinner("Lendo informações avulsas e preenchendo ficha..."):
+                        try:
+                            raw_json = chamar_ia(api_key, prompt_extr_pac, arqs_p, json_mode=True, temperature=0.1)
+                            extraido = json.loads(raw_json)
+                            if isinstance(extraido, dict):
+                                if editando:
+                                    for k_c in ("leito", "identificacao", "prontuario", "enfermaria", "data_admissao", "ultima_evolucao", "prescricao_vigente", "exames_recentes", "pendencias"):
+                                        if extraido.get(k_c):
+                                            editando[k_c] = extraido[k_c]
+                                else:
+                                    st.session_state["_pac_autopreenchido"] = extraido
+                                st.success("Campos preenchidos! Confira abaixo e clique em Salvar.")
+                                st.rerun()
+                        except Exception as e:
+                            st.error(f"Erro ao extrair dados: {e}")
+
+            st.divider()
+            fc1, fc2, fc3 = st.columns([1.1, 2.1, 1.3])
+            with fc1:
+                f_leito = st.text_input("Leito*:", value=base_form.get("leito", ""), placeholder="1235B")
+            with fc2:
+                f_id = st.text_input("Iniciais / Idade*:", value=base_form.get("identificacao", ""), placeholder="L.F.B., 47a")
+            with fc3:
+                f_pront = st.text_input("Prontuário:", value=base_form.get("prontuario", ""), placeholder="1655493")
+
+            fs1, fs2, fs3 = st.columns([1.8, 1.8, 1.2])
+            enf_atual = (base_form.get("enfermaria") or "").strip()
+            opcoes_setor = pdb.SETORES_HOSPITALARES_PADRAO + ["Outro (digitar nome do setor)"]
+            if enf_atual and enf_atual in pdb.SETORES_HOSPITALARES_PADRAO:
+                idx_setor = pdb.SETORES_HOSPITALARES_PADRAO.index(enf_atual)
+                outro_inicial = ""
+            elif enf_atual:
+                idx_setor = len(opcoes_setor) - 1
+                outro_inicial = enf_atual
+            else:
+                idx_setor = 0
+                outro_inicial = ""
+
+            with fs1:
+                setor_escolhido = st.selectbox("Enfermaria / Setor:", opcoes_setor, index=idx_setor)
+            with fs2:
+                setor_custom = st.text_input(
+                    "Nome do setor personalizado:",
+                    value=outro_inicial,
+                    placeholder="Ex.: UCO, Enfermaria Pediátrica, Hemodinâmica...",
+                    disabled=(setor_escolhido != "Outro (digitar nome do setor)"),
+                )
+            with fs3:
+                dt_def = date.today()
+                if base_form.get("data_admissao"):
+                    try:
+                        dt_def = date.fromisoformat(str(base_form["data_admissao"])[:10])
+                    except ValueError:
+                        pass
+                f_adm = st.date_input("Admissão:", value=dt_def, format="DD/MM/YYYY")
+
+            f_enf_final = setor_custom.strip() if setor_escolhido == "Outro (digitar nome do setor)" else setor_escolhido
+
+            f_ev = st.text_area("Última Evolução:", value=base_form.get("ultima_evolucao", ""), height=130)
+            f_presc = st.text_area("Prescrição Vigente:", value=base_form.get("prescricao_vigente", ""), height=85)
+            fe1, fe2 = st.columns(2)
+            with fe1:
+                f_ex = st.text_area("Exames Recentes:", value=base_form.get("exames_recentes", ""), height=85)
+            with fe2:
+                f_pend = st.text_area("Pendências:", value=base_form.get("pendencias", ""), height=85)
+
+            bs1, bs2 = st.columns([3, 1])
+            with bs1:
+                if st.button("💾 Salvar Paciente / Leito", type="primary", use_container_width=True):
+                    if not f_leito.strip() or not f_id.strip():
+                        st.warning("Preencha pelo menos o Leito e as Iniciais/Idade.")
+                    elif not f_enf_final:
+                        st.warning("Digite o nome da enfermaria/setor personalizado.")
+                    else:
+                        pdb.salvar_paciente(
+                            {
+                                "leito": f_leito,
+                                "identificacao": f_id,
+                                "prontuario": f_pront,
+                                "enfermaria": f_enf_final,
+                                "data_admissao": f_adm,
+                                "status": editando["status"] if editando else "Internado",
+                                "ultima_evolucao": f_ev,
+                                "prescricao_vigente": f_presc,
+                                "exames_recentes": f_ex,
+                                "pendencias": f_pend,
+                            },
+                            paciente_id=editando["id"] if editando else None,
+                        )
+                        st.session_state.pop("_pac_editando", None)
+                        st.session_state.pop("_pac_autopreenchido", None)
+                        st.toast("Paciente salvo!")
+                        st.rerun()
+            with bs2:
+                if (editando or pre_auto) and st.button("Limpar / Cancelar", use_container_width=True):
                     st.session_state.pop("_pac_editando", None)
+                    st.session_state.pop("_pac_autopreenchido", None)
                     st.rerun()
 
-        pacientes = pdb.listar_pacientes(status="Internado")
+        # ------------------------------------------------------------------
+        # FILTROS DINÂMICOS POR STATUS E ENFERMARIA/SETOR
+        # ------------------------------------------------------------------
+        todos_pacs_status = pdb.listar_pacientes(status="Internado") + pdb.listar_pacientes(status="Alta")
+        setores_existentes = sorted({p.get("enfermaria", "").strip() for p in todos_pacs_status if p.get("enfermaria")})
+
+        flt1, flt2 = st.columns([1.3, 2.2])
+        with flt1:
+            filtro_status = st.radio("Status:", ["Internado", "Alta"], horizontal=True)
+        with flt2:
+            filtro_setor = st.selectbox(
+                "Filtrar por Enfermaria / Setor:",
+                ["Todas"] + setores_existentes,
+            )
+
+        pacientes = pdb.listar_pacientes(status=filtro_status, enfermaria=filtro_setor)
         if not pacientes:
-            st.info("Nenhum paciente cadastrado ainda. Clique em **➕ Adicionar Paciente / Leito** acima.")
+            st.info("Nenhum paciente cadastrado neste filtro. Use **➕ Adicionar Paciente / Leito** acima.")
         else:
             for pac in pacientes:
+                pid = pac["id"]
+                rasc_key = f"rascunho_dia_{pid}"
+                if rasc_key not in st.session_state:
+                    st.session_state[rasc_key] = ""
+
+                dih_txt = ""
+                if pac.get("data_admissao"):
+                    try:
+                        dt_adm = date.fromisoformat(str(pac["data_admissao"])[:10])
+                        dih_n = max(0, (date.today() - dt_adm).days)
+                        dih_txt = f"{dih_n}º DIH (Adm {dt_adm.strftime('%d/%m')})"
+                    except ValueError:
+                        pass
+
                 with st.container(border=True):
-                    ci, ca = st.columns([3.5, 2.2])
-                    with ci:
-                        st.markdown(f"#### 🛏️ Leito {pac['leito']} — {pac['identificacao']} ({pac['enfermaria']})")
+                    # Cabeçalho do Cartão do Paciente
+                    ch_info, ch_btns = st.columns([4, 1.4])
+                    with ch_info:
+                        st.markdown(
+                            f"#### 🛏️ Leito {pac['leito']} — {pac['identificacao']}"
+                            + (f"  \n`Pront: {pac['prontuario']}`" if pac.get("prontuario") else "")
+                            + f" • **{pac.get('enfermaria', 'Sem setor')}**"
+                            + (f" • **{dih_txt}**" if dih_txt else "")
+                        )
                         if pac.get("pendencias"):
-                            st.caption(f"📌 Pendências: {pac['pendencias'][:160]}")
-                    with ca:
-                        if st.button("🩺 Evoluir Hoje", key=f"ev_{pac['id']}", type="primary", use_container_width=True):
-                            st.session_state["paciente_ativo_ev"] = pac
-                            navegar_com_dados("🩺 Evoluções (CM / CC)", "_prefill_ev_dados", pdb.montar_texto_prefill_evolucao(pac))
-                        b1, b2 = st.columns(2)
-                        with b1:
-                            if st.button("✏️ Editar", key=f"ed_{pac['id']}", use_container_width=True):
+                            st.caption(f"📌 **Pendências:** {pac['pendencias']}")
+
+                    with ch_btns:
+                        cb_e1, cb_e2, cb_e3 = st.columns(3)
+                        with cb_e1:
+                            if st.button("✏️", key=f"ed_{pid}", help="Editar ficha completa", use_container_width=True):
                                 st.session_state["_pac_editando"] = pac
                                 st.rerun()
-                        with b2:
-                            if st.button("🗑️ Excluir", key=f"dl_{pac['id']}", use_container_width=True):
-                                pdb.excluir_paciente(pac["id"])
+                        with cb_e2:
+                            novo_st = "Alta" if filtro_status == "Internado" else "Internado"
+                            if st.button("🏥" if novo_st == "Alta" else "↩️", key=f"st_{pid}", help=f"Mover para {novo_st}", use_container_width=True):
+                                pdb.alterar_status_paciente(pid, novo_st)
                                 st.rerun()
+                        with cb_e3:
+                            if st.button("🗑️", key=f"dl_{pid}", help="Excluir paciente", use_container_width=True):
+                                pdb.excluir_paciente(pid)
+                                st.rerun()
+
+                    # ----------------------------------------------------------
+                    # CAIXA MEIO-TERMO: EVOLUÇÃO EM CONSTRUÇÃO / ATUALIZAÇÕES DO DIA
+                    # ----------------------------------------------------------
+                    with st.expander("📝 Meio-Termo: Evolução em Construção / Atualizações Rápidas do Dia", expanded=bool(st.session_state[rasc_key].strip())):
+                        st.caption(
+                            "Jogue anotações rápidas ao longo da visita/plantão (ex.: novos controles, exames que saíram, ajustes de droga). "
+                            "A IA incorpora tudo dinamicamente aqui antes de você gerar a evolução final."
+                        )
+                        nota_rapida = st.text_input(
+                            "Adicionar novidade rápida para a IA mesclar:",
+                            key=f"nota_rapida_{pid}",
+                            placeholder="Ex.: Pico febril 38.4 às 10h, iniciado Ceftriaxona 2g/dia, Hb caiu para 8.9...",
+                        )
+                        cm1, cm2 = st.columns([2.2, 1])
+                        with cm1:
+                            if st.button("⚡ Incorporar novidade ao rascunho com IA", key=f"btn_merge_{pid}", use_container_width=True):
+                                if not nota_rapida.strip():
+                                    st.warning("Escreva uma atualização rápida acima primeiro.")
+                                else:
+                                    prompt_merge = (
+                                        "Você está atualizando um RASCUNHO INTERMEDIÁRIO (meio-termo) de evolução hospitalar durante o dia.\n"
+                                        "Incorpore a NOVA ATUALIZAÇÃO ao RASCUNHO ATUAL de forma organizada, objetiva e cronológica, "
+                                        "mantendo todas as informações anteriores relevantes e sem inventar dados.\n"
+                                        "Se o rascunho atual estiver vazio, organize a nova atualização em tópicos clínicos claros (Controles, Intercorrências, Exames, Condutas).\n"
+                                        "Texto puro sem Markdown.\n\n"
+                                        f"CONTEXTO BASE DO LEITO:\n{pac.get('ultima_evolucao', '')[:1200]}\n\n"
+                                        f"RASCUNHO ATUAL DO DIA:\n{st.session_state[rasc_key]}\n\n"
+                                        f"NOVA ATUALIZAÇÃO A INCORPORAR:\n{nota_rapida}"
+                                    )
+                                    with st.spinner("Atualizando rascunho intermediário..."):
+                                        try:
+                                            rasc_atualizado = chamar_ia(api_key, prompt_merge, temperature=0.1)
+                                            st.session_state[rasc_key] = rasc_atualizado
+                                            st.rerun()
+                                        except Exception as e:
+                                            st.error(f"Erro: {e}")
+                        with cm2:
+                            if st.session_state[rasc_key].strip():
+                                if st.button("🧹 Limpar rascunho", key=f"btn_clr_rasc_{pid}", use_container_width=True):
+                                    st.session_state[rasc_key] = ""
+                                    st.rerun()
+
+                        st.text_area(
+                            "Rascunho intermediário do dia (editável livremente — vai junto ao clicar em Evoluir Hoje):",
+                            key=rasc_key,
+                            height=115,
+                            placeholder="O resumo dinâmico das novidades de hoje aparece aqui...",
+                        )
+
+                    # ----------------------------------------------------------
+                    # BARRA DE FERRAMENTAS DO PACIENTE (TODAS AS ABAS EM 1 CLIQUE)
+                    # ----------------------------------------------------------
+                    st.caption("⚡ **Ações rápidas com os dados deste paciente:**")
+                    contexto_pac = pdb.montar_contexto_completo_paciente(pac, st.session_state[rasc_key])
+
+                    ac1, ac2, ac3, ac4, ac5 = st.columns(5)
+                    with ac1:
+                        if st.button("🩺 Evoluir Hoje", key=f"go_ev_{pid}", type="primary", use_container_width=True):
+                            st.session_state["paciente_ativo_ev"] = pac
+                            st.session_state["paciente_ativo_rascunho"] = st.session_state[rasc_key]
+                            navegar_com_dados("🩺 Evoluções (CM / CC)", "_prefill_ev_dados", contexto_pac)
+                    with ac2:
+                        if st.button("💊 Receituário", key=f"go_rec_{pid}", use_container_width=True):
+                            st.session_state["paciente_ativo_geral"] = pac
+                            navegar_com_dados("💊 Receituários", "_prefill_rec_meds", contexto_pac)
+                    with ac3:
+                        if st.button("📋 APAC / Exame", key=f"go_doc_{pid}", use_container_width=True):
+                            st.session_state["paciente_ativo_geral"] = pac
+                            navegar_com_dados("📋 Documentos Administrativos", "_prefill_doc_bruto", contexto_pac)
+                    with ac4:
+                        if st.button("🧪 Exames", key=f"go_ex_{pid}", use_container_width=True):
+                            st.session_state["paciente_ativo_geral"] = pac
+                            navegar_com_dados("🧪 Extrator de Exames", "_prefill_ex_texto", pac.get("exames_recentes", ""))
+                    with ac5:
+                        if st.button("🧠 Copiloto IA", key=f"go_cop_{pid}", use_container_width=True):
+                            st.session_state["paciente_ativo_geral"] = pac
+                            navegar_com_dados("🧠 Copiloto Clínico IA", "_prefill_copiloto", contexto_pac)
 
 elif pagina == "🩺 Evoluções (CM / CC)":
     consumir_prefill("_prefill_ev_dados", "inp_dados_clinicos")
@@ -3056,21 +3276,45 @@ elif pagina == "🩺 Evoluções (CM / CC)":
     ])
 
     with tab_ev_completa:
+        pac_ev_atual = st.session_state.get("paciente_ativo_ev")
+        if pac_ev_atual:
+            with st.container(border=True):
+                bp1, bp2 = st.columns([4.5, 1])
+                with bp1:
+                    st.markdown(
+                        f"🛏️ **Paciente vinculado:** Leito **{pac_ev_atual.get('leito', '')}** — "
+                        f"**{pac_ev_atual.get('identificacao', '')}** ({pac_ev_atual.get('enfermaria', '')}) "
+                        "• *Ao gerar a evolução, o leito será atualizado automaticamente.*"
+                    )
+                with bp2:
+                    if st.button("✖ Desvincular", key="btn_desvincular_pac_ev", use_container_width=True):
+                        st.session_state.pop("paciente_ativo_ev", None)
+                        st.session_state.pop("paciente_ativo_rascunho", None)
+                        st.rerun()
+
         with st.container(border=True):
-            idx_enf_padrao = 0 if prefs.get("enfermaria_padrao") == "Clínica Médica" else 1
-            col_e1, col_e2, col_e3 = st.columns([2, 1.2, 1.4])
+            setor_ref = (pac_ev_atual.get("enfermaria") if pac_ev_atual else prefs.get("enfermaria_padrao")) or "Clínica Médica"
+            setores_cirurgicos = {"Clínica Cirúrgica", "Ortopedia"}
+            eh_cir_padrao = setor_ref in setores_cirurgicos
+
+            col_e1, col_e2, col_e3 = st.columns([1.8, 1.8, 1.2])
             with col_e1:
-                enfermaria = st.radio(
-                    "Enfermaria:",
-                    ["Clínica Médica", "Clínica Cirúrgica"],
-                    index=idx_enf_padrao,
+                estrutura_base = st.radio(
+                    "Estrutura base:",
+                    ["Clínica (CM / Especialidades)", "Cirúrgica (CC / Pós-Op)"],
+                    index=1 if eh_cir_padrao else 0,
                     horizontal=True,
                 )
             with col_e2:
-                data_evolucao = st.date_input("Data da evolução:", value=date.today(), format="DD/MM/YYYY")
+                enfermaria = st.text_input(
+                    "Nome da Enfermaria / Setor no cabeçalho:",
+                    value=setor_ref,
+                    placeholder="Ex.: Cardiologia, UTI Cardiológica, Clínica Médica, Neurologia...",
+                )
             with col_e3:
-                st.markdown('<div style="height: 1.7rem;"></div>', unsafe_allow_html=True)
-                contar_dia_adm = st.checkbox("Contar dia da admissão como 1º DIH", value=False)
+                data_evolucao = st.date_input("Data da evolução:", value=date.today(), format="DD/MM/YYYY")
+
+            contar_dia_adm = st.checkbox("Contar dia da admissão como 1º DIH", value=False)
 
             modelo_nome, modelo_bytes = seletor_modelo_recolhido(
                 "evolucao",
@@ -3078,7 +3322,8 @@ elif pagina == "🩺 Evoluções (CM / CC)":
                 ["docx", "pdf", "txt"],
             )
 
-            modelo_padrao_ativo = MODELO_PADRAO_CM if enfermaria == "Clínica Médica" else MODELO_PADRAO_CC
+            modelo_padrao_ativo = MODELO_PADRAO_CM if estrutura_base.startswith("Clínica") else MODELO_PADRAO_CC
+setor_cabecalho = (enfermaria or "CLINICA MEDICA").strip().upper()
             if not modelo_nome:
                 with st.expander(f"👁️ Visualizar estrutura padrão ({enfermaria})", expanded=False):
                     st.code(modelo_padrao_ativo, language=None)
@@ -3116,7 +3361,8 @@ elif pagina == "🩺 Evoluções (CM / CC)":
                     )
 
                 prompt = (
-                    f"Você é um assistente médico do HU-UFMA elaborando uma evolução de {enfermaria} pronta para colar no AGHU.\n"
+                    f"Você é um assistente médico do HU-UFMA elaborando uma evolução do setor/enfermaria '{setor_cabecalho}' pronta para colar no AGHU.\n"
+f"- IMPORTANTE NO CABEÇALHO: Substitua o nome da enfermaria na primeira linha '#' pelo setor exato '# ENFERMARIA {setor_cabecalho} - DD/MM/AAAA # Nº DIH'.\n"
                     f"{instrucao_estrutura}\n\n"
                     f"CÁLCULO DE DIAS DE INTERNAÇÃO (OBRIGATÓRIO PREENCHER NO CABEÇALHO):\n{info_dias}\n\n"
                     "Regras obrigatórias:\n"
@@ -3249,6 +3495,7 @@ elif pagina == "🩺 Evoluções (CM / CC)":
 # MÓDULO 2: EXTRATOR DE EXAMES
 # ---------------------------------------------------------------------------
 elif pagina == "🧪 Extrator de Exames":
+    consumir_prefill("_prefill_ex_texto", "inp_texto_exames")
     cabecalho_modulo(
         "🧪",
         "Extrator Inteligente de Exames",
@@ -3280,6 +3527,7 @@ elif pagina == "🧪 Extrator de Exames":
         )
         texto_exames = st.text_area(
             "Ou cole o texto bruto dos exames:",
+            key="inp_texto_exames",
             height=180,
             placeholder="Cole aqui resultados copiados do sistema ou laudos em texto...",
         )
@@ -3308,9 +3556,10 @@ elif pagina == "🧪 Extrator de Exames":
             arquivos = ([(modelo_nome, modelo_bytes)] if modelo_nome and modelo_bytes else []) + [(f.name, f.getvalue()) for f in arquivos_exames or []]
             with st.spinner("Extraindo e resumindo exames..."):
                 try:
-                    out_ex = chamar_ia(api_key, prompt, arquivos, temperature=0.1)
-                    st.session_state["out_exames"] = out_ex
-                    registrar_historico("Exames", "Extração de Exames", out_ex)
+                    pac_geral = st.session_state.get("paciente_ativo_geral")
+                    if pac_geral:
+                        pdb.atualizar_campos_paciente(pac_geral["id"], {"exames_recentes": out_ex})
+                        st.toast(f"Exames salvos automaticamente no Leito {pac_geral.get('leito', '')}!")
                     if destacar_alterados:
                         prompt_alert = (
                             "Analise os resultados de exames abaixo e liste de forma muito objetiva (em tópicos curtos): "
