@@ -2495,8 +2495,217 @@ def seletor_modelo_recolhido(chave: str, rotulo: str, extensoes: list[str]):
         st.caption(f"📎 Modelo ativo do acervo: **{escolhido}**")
         return escolhido, (MODELOS_DIR / escolhido).read_bytes()
     return None, None
+def _docx_para_html_preview(docx_bytes: bytes) -> str:
+    """Converte um .docx preenchido (incluindo logotipos e tabelas de 2 vias) em HTML fiel para visualização e impressão."""
+    doc = Document(io.BytesIO(docx_bytes))
+
+    imagens_b64: dict[str, str] = {}
+    for rel_id, rel in doc.part.rels.items():
+        if "image" in rel.reltype:
+            try:
+                blob = rel.target_part.blob
+                ctype = rel.target_part.content_type or "image/png"
+                imagens_b64[rel_id] = f"data:{ctype};base64,{base64.b64encode(blob).decode('ascii')}"
+            except Exception:
+                pass
+
+    ns_r = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed"
+    ns_a_blip = "{http://schemas.openxmlformats.org/drawingml/2006/main}blip"
+    ns_a_ext = "{http://schemas.openxmlformats.org/drawingml/2006/main}ext"
+
+    def render_paragrafo(p) -> str:
+        align_map = {1: "center", 2: "right", 3: "justify"}
+        align_css = align_map.get(p.alignment, "left")
+        partes_html: list[str] = []
+
+        for run in p.runs:
+            # Verifica se há imagem embutida (ex.: logotipos UFMA, HU, EBSERH, SUS)
+            blips = run._r.findall(f".//{ns_a_blip}")
+            if blips:
+                exts = run._r.findall(f".//{ns_a_ext}")
+                w_px = None
+                if exts:
+                    try:
+                        cx = int(exts[0].get("cx", 0))
+                        if cx > 0:
+                            w_px = max(24, min(140, int(cx / 9525)))
+                    except Exception:
+                        pass
+                for blip in blips:
+                    rid = blip.get(ns_r)
+                    if rid and rid in imagens_b64:
+                        estilo_img = f"width:{w_px}px;height:auto;" if w_px else "max-height:46px;width:auto;"
+                        partes_html.append(
+                            f'<img src="{imagens_b64[rid]}" style="{estilo_img}vertical-align:middle;margin:0 4px 4px 0;" />'
+                        )
+
+            txt = run.text or ""
+            if txt:
+                esc = html.escape(txt).replace("\n", "<br>")
+                if run.bold:
+                    esc = f"<strong>{esc}</strong>"
+                if run.italic:
+                    esc = f"<em>{esc}</em>"
+                if run.underline:
+                    esc = f"<u>{esc}</u>"
+                partes_html.append(esc)
+
+        conteudo = "".join(partes_html) if partes_html else "&nbsp;"
+        return f'<p style="margin:2px 0;text-align:{align_css};line-height:1.35;">{conteudo}</p>'
+
+    blocos_doc: list[str] = []
+    if doc.tables:
+        for tabela in doc.tables:
+            n_cols = max(1, len(tabela.columns))
+            larg_col = f"{100.0 / n_cols:.2f}%"
+            linhas_tr: list[str] = []
+            for row in tabela.rows:
+                celulas_td: list[str] = []
+                visitadas = set()
+                for idx_c, cell in enumerate(row.cells):
+                    if id(cell._tc) in visitadas:
+                        continue
+                    visitadas.add(id(cell._tc))
+                    borda_div = "border-right:1px dashed #94A3B8;" if (n_cols >= 2 and idx_c < n_cols - 1) else ""
+                    p_html = "".join(render_paragrafo(p) for p in cell.paragraphs)
+                    celulas_td.append(
+                        f'<td style="width:{larg_col};vertical-align:top;padding:10px 14px;{borda_div}">{p_html}</td>'
+                    )
+                linhas_tr.append(f"<tr>{''.join(celulas_td)}</tr>")
+            blocos_doc.append(
+                f'<table style="width:100%;table-layout:fixed;border-collapse:collapse;">{"".join(linhas_tr)}</table>'
+            )
+
+    if not blocos_doc:
+        blocos_doc.append("".join(render_paragrafo(p) for p in doc.paragraphs))
+
+    corpo = "".join(blocos_doc)
+    return f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body {{
+    margin: 0;
+    padding: 12px;
+    background: #E2E8F0;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #0F172A;
+    font-size: 12px;
+  }}
+  .toolbar {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #0F172A;
+    color: #FFFFFF;
+    padding: 8px 14px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+  }}
+  .btn-print {{
+    background: #0284C7;
+    color: #FFFFFF;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 12.5px;
+  }}
+  .btn-print:hover {{ background: #0369A1; }}
+  .sheet {{
+    background: #FFFFFF;
+    padding: 20px 22px;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
+    max-width: 980px;
+    margin: 0 auto;
+    word-wrap: break-word;
+  }}
+  @media print {{
+    body {{ background: #FFFFFF; padding: 0; }}
+    .toolbar {{ display: none !important; }}
+    .sheet {{ box-shadow: none; padding: 0; max-width: 100%; }}
+  }}
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <span>👁️ <strong>Pré-visualização do documento editável</strong> (confira antes de imprimir)</span>
+    <button class="btn-print" onclick="window.print()">🖨️ Imprimir Documento</button>
+  </div>
+  <div class="sheet">{corpo}</div>
+</body>
+</html>"""
 
 
+def renderizar_visualizador_arquivo(arquivo_bytes: bytes, nome_arquivo: str, key_prefix: str):
+    """Exibe visualização na tela + botão de impressão direta sem precisar baixar o arquivo."""
+    if not arquivo_bytes or not nome_arquivo:
+        return
+
+    with st.expander(f"👁️ Visualizar & Imprimir Documento ({nome_arquivo})", expanded=True):
+        ext = Path(nome_arquivo).suffix.lower()
+
+        if ext == ".pdf":
+            b64_pdf = base64.b64encode(arquivo_bytes).decode("ascii")
+            barra_pdf = f"""
+            <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;background:#F1F5F9;border:1px solid #CBD5E1;padding:8px 12px;border-radius:10px;font-family:sans-serif;font-size:13px;color:#1E293B;">
+                <span>📄 <strong>{html.escape(nome_arquivo)}</strong> — confira os campos abaixo antes de imprimir</span>
+                <div style="display:flex;gap:8px;">
+                    <button id="btn_open_{key_prefix}" style="background:#FFFFFF;color:#0F172A;border:1px solid #94A3B8;padding:6px 12px;border-radius:8px;font-weight:600;cursor:pointer;">🗗 Abrir em Nova Aba</button>
+                    <button id="btn_print_{key_prefix}" style="background:#0E5A8A;color:#FFFFFF;border:none;padding:6px 14px;border-radius:8px;font-weight:700;cursor:pointer;">🖨️ Imprimir PDF</button>
+                </div>
+            </div>
+            <script>
+            (function() {{
+                const b64 = "{b64_pdf}";
+                function criarBlobUrl() {{
+                    const bin = atob(b64);
+                    const arr = new Uint8Array(bin.length);
+                    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+                    const blob = new Blob([arr], {{ type: "application/pdf" }});
+                    return URL.createObjectURL(blob);
+                }}
+                document.getElementById("btn_open_{key_prefix}").onclick = function() {{
+                    window.open(criarBlobUrl(), "_blank");
+                }};
+                document.getElementById("btn_print_{key_prefix}").onclick = function() {{
+                    const url = criarBlobUrl();
+                    const ifr = document.createElement("iframe");
+                    ifr.style.display = "none";
+                    ifr.src = url;
+                    document.body.appendChild(ifr);
+                    ifr.onload = function() {{
+                        try {{
+                            ifr.contentWindow.focus();
+                            ifr.contentWindow.print();
+                        }} catch (e) {{
+                            window.open(url, "_blank");
+                        }}
+                    }};
+                }};
+            }})();
+            </script>
+            """
+            components.html(barra_pdf, height=54)
+
+            doc_prev = fitz.open(stream=arquivo_bytes, filetype="pdf")
+            total_pags = len(doc_prev)
+            for idx_p, pag in enumerate(doc_prev):
+                pix = pag.get_pixmap(matrix=fitz.Matrix(2.0, 2.0), alpha=False)
+                st.image(
+                    pix.tobytes("png"),
+                    caption=f"Página {idx_p + 1} de {total_pags} — {nome_arquivo}",
+                    use_container_width=True,
+                )
+            doc_prev.close()
+
+        elif ext == ".docx":
+            html_docx = _docx_para_html_preview(arquivo_bytes)
+            components.html(html_docx, height=620, scrolling=True)
 def renderizar_saida_editavel(
     chave_estado: str,
     titulo_doc: str,
