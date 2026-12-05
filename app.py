@@ -1730,12 +1730,10 @@ def _renderizar_apac_for_gas_243(
     draw_comb(classif, class_edges, 501.5, "helv", 8.8)
 
     if num_sol:
-        draw_fit_left(nome_proc, 275, 503.5, 168, "hebo", 8.5, min_size=6.0)
-        draw_fit_right(f"Nº: {num_sol}", 520.0, 497.5, "hebo", 7.5)
+        draw_fit_left(nome_proc, 274, 501.5, 160, "hebo", 8.2, min_size=5.8)
+        draw_fit_right(f"Nº: {num_sol}", 516.0, 501.5, "hebo", 7.5)
     else:
-        draw_fit_left(nome_proc, 275, 501.5, 240, "hebo", 8.5, min_size=6.0)
-
-    draw_fit_center(qtde, 544.8, 501.5, 38, "hebo", 9.0)
+        draw_fit_left(nome_proc, 274, 501.5, 240, "hebo", 8.5, min_size=6.0)
 
     desc_diag = get_kv("DESCRIÇÃO DO DIAGNÓSTICO", "DESCRICAO DO DIAGNOSTICO")
     cid1 = get_kv("CID 10 PRINCIPAL", "CID PRINCIPAL")
