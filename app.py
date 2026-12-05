@@ -1264,6 +1264,32 @@ div.stButton > button[kind="primary"]:hover,
 div.stDownloadButton > button[kind="primary"]:hover {{
     filter: brightness(1.08);
 }}
+/* Corrige TODAS as janelas flutuantes (popovers, menus suspensos, calendários e tooltips) */
+[data-testid="stPopoverBody"],
+[data-baseweb="popover"] > div,
+[data-baseweb="popover"] [data-baseweb="menu"],
+[role="listbox"],
+[data-baseweb="calendar"],
+[role="dialog"] {{
+    background-color: var(--hu-card) !important;
+    color: var(--hu-text) !important;
+    border: 1.5px solid var(--hu-border-strong) !important;
+    box-shadow: {shadow_card} !important;
+}}
+[data-testid="stPopoverBody"] *,
+[role="listbox"] *,
+[data-baseweb="calendar"] * {{
+    color: var(--hu-text) !important;
+}}
+[role="option"]:hover,
+[role="option"][aria-selected="true"] {{
+    background-color: {bg_sec_btn_hover} !important;
+}}
+[data-baseweb="tooltip"] > div {{
+    background-color: var(--hu-card) !important;
+    color: var(--hu-text) !important;
+    border: 1px solid var(--hu-border-strong) !important;
+}}
 </style>"""
     )
     st.markdown(css, unsafe_allow_html=True)
