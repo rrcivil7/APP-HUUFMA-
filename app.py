@@ -2455,20 +2455,26 @@ def buscar_modelo_automatico(tipo_chave: str, extensoes: list[str]) -> tuple[str
 
 
 def seletor_modelo_recolhido(chave: str, rotulo: str, extensoes: list[str]):
-    salvos = [f.name for f in listar_modelos_salvos(extensoes)]
-    opcoes = ["(Usar modelo padrão do sistema)"] + salvos
-    with st.expander(f"📎 {rotulo}", expanded=False):
-        col1, col2 = st.columns(2)
-        with col1:
-            enviado = st.file_uploader("Enviar modelo personalizado", type=extensoes, key=f"up_tpl_{chave}")
-        with col2:
-            escolhido = st.selectbox("Ou selecionar do acervo (pasta modelos/)", opcoes, key=f"bib_tpl_{chave}")
+    with st.popover("📄", help=f"Personalizar formato ({rotulo})"):
+        st.markdown(f"**📄 {rotulo}**")
+        st.caption("Se deixar vazio, o sistema usa o formato padrão automaticamente.")
+        modelo_texto = st.text_area(
+            "Colar estrutura/modelo em texto:",
+            height=140,
+            key=f"txt_tpl_{chave}",
+            placeholder="Cole aqui o esqueleto/modelo que você quer que a IA siga...",
+        )
+        enviado = st.file_uploader(
+            "Ou enviar arquivo de modelo:",
+            type=extensoes,
+            key=f"up_tpl_{chave}",
+        )
+    if modelo_texto and modelo_texto.strip():
+        st.caption("📄 **Modelo personalizado em texto ativo**")
+        return "modelo_personalizado.txt", modelo_texto.strip().encode("utf-8")
     if enviado is not None:
-        st.caption(f"📎 Modelo ativo: **{enviado.name}**")
+        st.caption(f"📄 **Arquivo de modelo ativo:** {enviado.name}")
         return enviado.name, enviado.getvalue()
-    if escolhido != "(Usar modelo padrão do sistema)":
-        st.caption(f"📎 Modelo ativo do acervo: **{escolhido}**")
-        return escolhido, (MODELOS_DIR / escolhido).read_bytes()
     return None, None
 
 
@@ -3266,12 +3272,12 @@ elif pagina == "🩺 Evoluções (CM / CC)":
 
     # PASSO 1: CONFIGURAÇÃO RÁPIDA DO CABEÇALHO
     with st.container(border=True):
-        st.markdown('<div class="hu-step-title">PASSO 1 • Setor, Data e Modelo</div>', unsafe_allow_html=True)
+        st.markdown('<div class="hu-step-title">PASSO 1 • Setor e Data</div>', unsafe_allow_html=True)
         setor_ref = (pac_ev_atual.get("enfermaria") if pac_ev_atual else prefs.get("enfermaria_padrao")) or "Clínica Médica"
         setores_cirurgicos = {"Clínica Cirúrgica", "Ortopedia"}
         eh_cir_padrao = setor_ref in setores_cirurgicos
 
-        col_e1, col_e2, col_e3, col_e4 = st.columns([1.8, 1.6, 1.1, 1.2])
+        col_e1, col_e2, col_e3, col_e4, col_e5 = st.columns([1.8, 1.6, 1.1, 1.2, 0.45])
         with col_e1:
             estrutura_base = st.radio(
                 "Tipo de estrutura:",
@@ -3289,12 +3295,14 @@ elif pagina == "🩺 Evoluções (CM / CC)":
         with col_e4:
             st.markdown('<div style="height: 1.65rem;"></div>', unsafe_allow_html=True)
             contar_dia_adm = st.checkbox("Admissão = 1º DIH", value=False)
+        with col_e5:
+            st.markdown('<div style="height: 1.65rem;"></div>', unsafe_allow_html=True)
+            modelo_nome, modelo_bytes = seletor_modelo_recolhido(
+                "evolucao",
+                "Personalizar formato da evolução",
+                ["txt", "docx", "pdf"],
+            )
 
-        modelo_nome, modelo_bytes = seletor_modelo_recolhido(
-            "evolucao",
-            "Usar modelo próprio (.docx / .pdf / .txt) — opcional",
-            ["docx", "pdf", "txt"],
-        )
         modelo_padrao_ativo = MODELO_PADRAO_CM if estrutura_base.startswith("Clínica") else MODELO_PADRAO_CC
         setor_cabecalho = (enfermaria or "CLINICA MEDICA").strip().upper()
 
@@ -3455,18 +3463,18 @@ elif pagina == "🧪 Extrator de Exames":
     )
 
     with st.container(border=True):
-        c_ex1, c_ex2 = st.columns([2, 1.2])
+        c_ex1, c_ex2 = st.columns([4.5, 0.5])
         with c_ex1:
-            modelo_nome, modelo_bytes = seletor_modelo_recolhido(
-                "exames",
-                "Usar modelo de formatação de exames personalizado (opcional)",
-                ["txt", "docx", "pdf"],
-            )
-        with c_ex2:
             destacar_alterados = st.checkbox(
                 "🚨 Gerar radar de alterações críticas abaixo",
                 value=False,
                 help="Mantém o bloco de exames 100% limpo para o AGHU e mostra alertas clínicos em um painel separado.",
+            )
+        with c_ex2:
+            modelo_nome, modelo_bytes = seletor_modelo_recolhido(
+                "exames",
+                "Personalizar formato dos exames",
+                ["txt", "docx", "pdf"],
             )
 
         legenda_cola_print()
