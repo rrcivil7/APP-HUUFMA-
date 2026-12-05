@@ -3312,8 +3312,6 @@ elif pagina == "🩺 Evoluções (CM / CC)":
                 key="inp_ev_referencia",
                 height=340,
                 label_visibility="collapsed",
-                placeholder="Cole aqui a evolução de ontem ou a admissão do paciente (se vier de 'Meus Pacientes', já aparece aqui automaticamente)...",
-            )
 
     with col_hoje:
         with st.container(border=True):
@@ -3327,7 +3325,6 @@ elif pagina == "🩺 Evoluções (CM / CC)":
                 key="inp_ev_novidades",
                 height=210,
                 label_visibility="collapsed",
-                placeholder="Ex.:\n- Controles: PA 120x80, FC 72, afebril, diurese 1400mL\n- Queixas: melhora da dispneia, sem dor\n- EF: MV+ sem RA, RCR 2T\n- Exames hoje: Hb 11.2, Cr 0.9, K 4.1\n- Conduta: suspender ceftriaxona (D7), programar alta amanhã",
             )
             audio_ev = bloco_entrada_audio("evolucao", "🎙️ Ditar novidades de hoje por áudio")
             legenda_cola_print()
