@@ -2959,7 +2959,7 @@ elif pagina == "🧪 Extrator de Exames":
             "Cole (`Ctrl + V`) ou envie PDFs, fotos e prints de laudos:",
             type=["pdf", "png", "jpg", "jpeg", "webp"],
             accept_multiple_files=True,
-            key="up_exames",
+            key="up_exames_laudos",
         )
         texto_exames = st.text_area(
             "Ou cole o texto bruto dos exames:",
