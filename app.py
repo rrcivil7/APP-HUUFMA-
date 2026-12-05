@@ -3403,7 +3403,14 @@ elif pagina == "🩺 Evoluções (CM / CC)":
                 )
 
             if modelo_nome and modelo_bytes:
-                instrucao_estrutura = "Siga EXATAMENTE a estrutura, cabeçalhos e seções do arquivo de modelo anexado."
+                instrucao_estrutura = "Siga EXATAMENTE a estrutura, cabeçalhos e seções do modelo personalizado enviado."
+            elif evolucao_referencia.strip():
+                instrucao_estrutura = (
+                    "SIGA FIELMENTE O FORMATO E A ORDEM DAS SEÇÕES DA 'EVOLUÇÃO ANTERIOR (REFERÊNCIA)' ABAIXO.\n"
+                    "Se a evolução anterior já estiver organizada em seções (como PRONT, # ENFERMARIA, # ID, # DIAGNOSTICOS, # HDA, # EVOLUCAO, # CONTROLES 24H, # EXAME FISICO, # EXAMES COMPLEMENTARES, # PENDENCIAS, # CONDUTA), "
+                    "mantenha exatamente esse mesmo esqueleto e estilo.\n"
+                    f"Caso a referência seja apenas um texto solto ou admissão sem estrutura, use este modelo como base:\n{modelo_padrao_ativo}"
+                )
             else:
                 instrucao_estrutura = (
                     f"Siga EXATAMENTE a estrutura, símbolos (#, >>>), ordem das seções e formatação do modelo abaixo:\n\n"
@@ -3411,23 +3418,31 @@ elif pagina == "🩺 Evoluções (CM / CC)":
                 )
 
             prompt = (
-                f"Você é um assistente médico do HU-UFMA elaborando a evolução atualizada de hoje do setor '{setor_cabecalho}' pronta para colar no AGHU.\n"
-                "TAREFA PRINCIPAL: Use a EVOLUÇÃO ANTERIOR / ADMISSÃO (Referência) como base fixa e INCORPORE todas as NOVIDADES DE HOJE (controles, exame físico, exames novos, ajustes de conduta, prints ou áudio), "
-                "atualizando as seções correspondentes e indicando claramente na evolução diária como o paciente está hoje após essas alterações.\n"
+                f"Você é um médico assistente do HU-UFMA redigindo a evolução diária completa e organizada do setor '{setor_cabecalho}' pronta para colar no prontuário eletrônico AGHU.\n\n"
+                "OBJETIVO PRINCIPAL:\n"
+                "1. Preserve o histórico clínico, comorbidades, medicações e exames prévios da EVOLUÇÃO ANTERIOR (Referência).\n"
+                "2. Integre de forma clínica, coesa e bem redigida todas as NOVIDADES DE HOJE (intercorrências, queixas, sinais vitais, exames novos, prints, áudio ou condutas).\n"
+                "3. Entregue uma evolução médica completa contendo TODOS os elementos indispensáveis de uma boa evolução de enfermaria:\n"
+                "   - Cabeçalho atualizado com data de hoje e cálculo exato de dias de internação (Nº DIH) / pós-operatório (Nº DPO).\n"
+                "   - Seção '# EVOLUCAO:' bem redigida em linguagem médica formal, relatando estado geral nas últimas 24h, intercorrências detalhadas (ex.: sintomas, horários, resposta a medicações realizadas), padrão de sono, aceitação alimentar/dieta, DIURESE e EVACUAÇÕES/ELIMINAÇÕES (preservando o padrão fisiológico da referência caso não tenha sido relatada alteração hoje, sem inventar valores numéricos não informados).\n"
+                "   - Seção '# CONTROLES 24H:' organizada com PA, FC, FR, TAX, SPO2, HGT (se houver), DIURESE, EVACUACOES e BALANCO HIDRICO.\n"
+                "   - Seção '# EXAME FISICO:' completa por sistemas (GERAL, AR, ACV, ABD, EXT, NEURO), atualizando apenas o que mudou hoje e mantendo os achados prévios estáveis.\n"
+                "   - Seção '# EXAMES COMPLEMENTARES:' ordenada cronologicamente do mais antigo para o mais recente.\n"
+                "   - Seção '# PENDENCIAS:' e '# CONDUTA SOB ORIENTACAO DE STAFFS:' atualizadas de acordo com as intercorrências e decisões de hoje.\n\n"
                 f"{instrucao_estrutura}\n\n"
                 f"CÁLCULO DE DIAS DE INTERNAÇÃO:\n{info_dias}\n\n"
                 f"{contexto_leito_extra}"
                 "Regras obrigatórias:\n"
                 f"{REGRA_NOME_OBRIGATORIA}\n"
-                f"- CABEÇALHO DO SETOR: Na primeira linha '#', escreva '# ENFERMARIA {setor_cabecalho} - DD/MM/AAAA # Nº DIH'.\n"
-                "- NUNCA coloque códigos CID-10 (como I10, E03.9, etc.). Escreva apenas o nome clínico dos diagnósticos.\n"
-                "- Ordene exames laboratoriais e de imagem do mais antigo para o mais recente (mantendo os exames antigos da referência e acrescentando os novos de hoje).\n"
-                "- Mantenha exatamente os marcadores '#' e '>>>' do modelo (sem negrito **, sem tabelas e sem '--- FIM ---').\n"
+                f"- CABEÇALHO DO SETOR: Na linha do setor, escreva '# ENFERMARIA {setor_cabecalho} - DD/MM/AAAA # Nº DIH'.\n"
+                "- NUNCA coloque códigos CID-10 (como I10, E03.9, etc.). Use apenas os nomes clínicos dos diagnósticos.\n"
+                "- Mantenha os marcadores '#' e '>>>' em texto puro (PROIBIDO usar negrito **, tabelas Markdown ou linhas '--- FIM ---').\n"
                 "- NUNCA escreva '[COMPLETAR]' ou textos entre colchetes para campos ausentes: deixe apenas espaço em branco limpo após os dois pontos.\n"
-                "- Omita subseções de exames vazias.\n"
+                "- Omita subseções de exames que estejam completamente vazias.\n"
                 f"{prefs_prompt}\n\n"
                 f"=== 1. EVOLUÇÃO ANTERIOR / ADMISSÃO (REFERÊNCIA) ===\n{evolucao_referencia}\n\n"
                 f"=== 2. NOVIDADES / ALTERAÇÕES DE HOJE ===\n{novidades_hoje}"
+            )
             )
             arquivos = (
                 ([(modelo_nome, modelo_bytes)] if modelo_nome and modelo_bytes else [])
