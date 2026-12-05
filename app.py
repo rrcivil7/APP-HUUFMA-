@@ -240,11 +240,8 @@ COPILOTO_MODOS = [
 ]
 
 REGRA_NOME_OBRIGATORIA = (
-    "- PROIBIÇÃO ABSOLUTA DE NOME GENÉRICO: NUNCA invente ou escreva nomes genéricos como "
-    "'Paciente', 'Paciente feminina', 'Paciente masculino', 'Mulher', 'Homem', 'Idoso(a)', "
-    "'Não informado', 'Não identificado', 'Desconhecido' ou similares. "
-    "Se o nome próprio real do paciente NÃO estiver claro e explícito nos dados enviados, "
-    "deixe o campo de nome totalmente EM BRANCO."
+    "- NOME DO PACIENTE: Sempre que o nome completo do paciente constar nos dados, evolução, admissão ou documentos enviados, "
+    "PRESERVE E PREENCHA O NOME COMPLETO DO PACIENTE (nunca substitua por iniciais se o nome completo estiver disponível)."
 )
 
 MODELO_PADRAO_CM = """PRONT:  - L:  - NOME: 
@@ -1148,60 +1145,9 @@ def consumir_prefill(chave_prefill: str, chave_widget: str):
 # FUNÇÕES CLÍNICAS, IA E PREENCHIMENTO DE DOCUMENTOS
 # ---------------------------------------------------------------------------
 def _sanitizar_nome_paciente(nome: str) -> str:
-    s = " ".join((nome or "").split()).strip()
-    if not s:
+    if not nome:
         return ""
-    s_norm = re.sub(r"[^A-ZÀ-Ú0-9\s]", "", s.upper()).strip()
-    termos_genericos = {
-        "PACIENTE",
-        "PACIENTE FEMININA",
-        "PACIENTE FEMININO",
-        "PACIENTE MASCULINO",
-        "PACIENTE MASCULINA",
-        "PACIENTE NAO IDENTIFICADO",
-        "PACIENTE NÃO IDENTIFICADO",
-        "PACIENTE NAO IDENTIFICADA",
-        "PACIENTE NÃO IDENTIFICADA",
-        "PACIENTE DESCONHECIDO",
-        "PACIENTE DESCONHECIDA",
-        "PACIENTE SEM NOME",
-        "NAO INFORMADO",
-        "NÃO INFORMADO",
-        "NAO IDENTIFICADO",
-        "NÃO IDENTIFICADO",
-        "DESCONHECIDO",
-        "DESCONHECIDA",
-        "SEM NOME",
-        "NOME NAO INFORMADO",
-        "NOME NÃO INFORMADO",
-        "A CONFIRMAR",
-        "CONFIRMAR",
-        "COMPLETAR",
-        "HOMEM",
-        "MULHER",
-        "IDOSO",
-        "IDOSA",
-        "GESTANTE",
-        "CRIANCA",
-        "CRIANÇA",
-        "RN",
-        "RECEM NASCIDO",
-        "RECÉM NASCIDO",
-        "SEXO FEMININO",
-        "SEXO MASCULINO",
-        "FEMININO",
-        "MASCULINO",
-        "FULANO",
-        "FULANA",
-    }
-    if s_norm in termos_genericos:
-        return ""
-    if re.match(
-        r"^(?:PACIENTE\s+(?:DO\s+SEXO\s+)?(?:FEMININ[OA]|MASCULIN[OA]|DE\s+\d+|COM\s+\d+|ID\w*|NAO\s+ID\w*|NÃO\s+ID\w*|INTERNAD[OA]|AMBULATORIAL))$",
-        s_norm,
-    ):
-        return ""
-    return s
+    return " ".join(str(nome).strip().split())
 
 
 def _only_digits(val: str) -> str:
@@ -1644,6 +1590,10 @@ def _renderizar_apac_for_gas_243(
     ddd_resp = get_kv("DDD RESPONSÁVEL", "DDD RESPONSAVEL")
     tel_resp = get_kv("TELEFONE RESPONSÁVEL", "TELEFONE RESPONSAVEL")
     end = get_kv("ENDEREÇO (RUA, Nº, BAIRRO)", "ENDEREÇO", "ENDERECO")
+    if "ENDERECO" in tel_resp.upper() or "ENDEREÇO" in tel_resp.upper():
+        tel_resp = ""
+    if "ENDERECO" in end.upper() or "ENDEREÇO" in end.upper():
+        end = ""
     mun = get_kv("MUNICÍPIO DE RESIDÊNCIA", "MUNICIPIO DE RESIDENCIA", "MUNICÍPIO", "MUNICIPIO")
     ibge = get_kv("CÓD. IBGE", "COD. IBGE", "CÓD. IBGE MUNICÍPIO")
     uf = get_kv("UF")
@@ -3005,11 +2955,11 @@ if pagina == "🛏️ Meus Pacientes":
                         "Extraia os dados clínicos do paciente abaixo e retorne APENAS um JSON válido com as chaves exatas:\n"
                         '{\n'
                         '  "leito": "número/código do leito ou vazio",\n'
-                        '  "identificacao": "iniciais + idade (ex: L.F.B., 47a) — NUNCA coloque nome completo por privacidade",\n'
+                        '  "identificacao": "nome completo + idade do paciente (ex: Maria de Lourdes Rodrigues, 54a)",\n'
                         '  "prontuario": "número do prontuário ou vazio",\n'
                         '  "enfermaria": "nome do setor/enfermaria (ex: Cardiologia, UTI Cardiológica, Clínica Médica, Clínica Cirúrgica, Neurologia, etc.)",\n'
                         '  "data_admissao": "AAAA-MM-DD se encontrada no texto ou vazio",\n'
-                        '  "ultima_evolucao": "evolução clínica estruturada ou resumo organizado do caso sem nome completo",\n'
+                        '  "ultima_evolucao": "evolução clínica estruturada ou resumo organizado do caso",\n'
                         '  "prescricao_vigente": "lista de medicações em uso se houver",\n'
                         '  "exames_recentes": "resumo compacto dos exames se houver",\n'
                         '  "pendencias": "pendências clínicas se houver"\n'
