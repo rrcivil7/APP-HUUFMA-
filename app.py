@@ -2976,16 +2976,16 @@ if pagina == "🛏️ Meus Pacientes":
                                 if extraido.get("prontuario"):
                                     extraido["prontuario"] = _only_digits(extraido["prontuario"])
                                     if extraido.get("exames_recentes"):
-                                linhas_ex = []
-                                for ln in str(extraido["exames_recentes"]).splitlines():
-                                    ln_limpa = ln.strip().replace("|", "/").upper()
-                                    if not ln_limpa:
-                                        continue
-                                    ln_limpa = re.sub(r"\s*/\s*", " / ", ln_limpa)
-                                    if not ln_limpa.startswith("-"):
-                                        ln_limpa = f"- {ln_limpa}"
-                                    linhas_ex.append(ln_limpa)
-                                extraido["exames_recentes"] = "\n".join(linhas_ex)
+                                    linhas_ex = []
+                                    for ln in str(extraido["exames_recentes"]).splitlines():
+                                        ln_limpa = ln.strip().replace("|", "/").upper()
+                                        if not ln_limpa:
+                                            continue
+                                        ln_limpa = re.sub(r"\s*/\s*", " / ", ln_limpa)
+                                        if not ln_limpa.startswith("-"):
+                                            ln_limpa = f"- {ln_limpa}"
+                                        linhas_ex.append(ln_limpa)
+                                    extraido["exames_recentes"] = "\n".join(linhas_ex)
                                 if editando:
                                     for k_c in ("leito", "identificacao", "prontuario", "enfermaria", "data_admissao", "ultima_evolucao", "prescricao_vigente", "exames_recentes", "pendencias"):
                                         if extraido.get(k_c):
