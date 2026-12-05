@@ -3443,7 +3443,6 @@ elif pagina == "🩺 Evoluções (CM / CC)":
                 f"=== 1. EVOLUÇÃO ANTERIOR / ADMISSÃO (REFERÊNCIA) ===\n{evolucao_referencia}\n\n"
                 f"=== 2. NOVIDADES / ALTERAÇÕES DE HOJE ===\n{novidades_hoje}"
             )
-            )
             arquivos = (
                 ([(modelo_nome, modelo_bytes)] if modelo_nome and modelo_bytes else [])
                 + [(f.name, f.getvalue()) for f in anexos_extra or []]
