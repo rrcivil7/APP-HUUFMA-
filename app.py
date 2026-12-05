@@ -871,18 +871,20 @@ def aplicar_css_dinamico(prefs: dict):
         text_main = "#E2E8F0"
         text_title = "#F8FAFC"
         text_muted = "#94A3B8"
+        placeholder_col = "#64748B"
         accent_ui = pal["dark_accent"]
         hero_bg = pal["dark_hero"]
         shadow_card = "0 4px 16px rgba(0, 0, 0, 0.32)"
         active_tint = "rgba(255, 255, 255, 0.08)"
+        color_scheme = "dark"
     else:
         bg_app = pal["light_bg"]
-        bg_header = "rgba(248, 250, 252, 0.90)"
+        bg_header = "rgba(248, 250, 252, 0.92)"
         bg_sidebar = "#FFFFFF"
         bg_card = pal["light_card"]
         bg_input = "#FFFFFF"
         bg_expander = "#FFFFFF"
-        bg_step = "rgba(15, 23, 42, 0.04)"
+        bg_step = "rgba(15, 23, 42, 0.045)"
         bg_sec_btn = "#F8FAFC"
         bg_sec_btn_hover = "#EEF2F6"
         bg_code = "#F1F5F9"
@@ -890,16 +892,19 @@ def aplicar_css_dinamico(prefs: dict):
         border_strong = "#CBD5E1"
         text_main = "#1E293B"
         text_title = "#0F172A"
-        text_muted = "#64748B"
+        text_muted = "#475569"
+        placeholder_col = "#94A3B8"
         accent_ui = pal["accent"]
         hero_bg = pal["light_hero"]
         shadow_card = "0 2px 10px rgba(15, 23, 42, 0.05)"
-        active_tint = "rgba(15, 23, 42, 0.05)"
+        active_tint = "rgba(15, 23, 42, 0.06)"
+        color_scheme = "light"
 
     css = textwrap.dedent(
         f"""<style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root {{
+    color-scheme: {color_scheme};
     --hu-primary: {pal['primary']};
     --hu-accent: {accent_ui};
     --hu-bg: {bg_app};
@@ -923,12 +928,40 @@ html, body, [class*="css"], .stApp {{
     background-color: {bg_sidebar} !important;
     border-right: 1px solid var(--hu-border) !important;
 }}
-[data-testid="stSidebar"] * {{
-    color: var(--hu-text);
+/* Corrige labels, textos de rádio, checkbox, abas e captions em ambos os temas */
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] p,
+[data-testid="stWidgetLabel"] label,
+[data-testid="stRadio"] label,
+[data-testid="stRadio"] label p,
+[data-testid="stCheckbox"] label,
+[data-testid="stCheckbox"] label p,
+[data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] li,
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] p,
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] span {{
+    color: var(--hu-text) !important;
 }}
+h1, h2, h3, h4, h5, h6, strong {{
+    color: var(--hu-title) !important;
+}}
+/* Abas (Tabs) legíveis */
+button[data-baseweb="tab"] {{
+    color: var(--hu-muted) !important;
+    background: transparent !important;
+}}
+button[data-baseweb="tab"][aria-selected="true"] {{
+    color: var(--hu-accent) !important;
+    font-weight: 700 !important;
+}}
+/* Código inline e blocos de código */
 code, pre, [data-testid="stCode"] code {{
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
     color: var(--hu-title) !important;
+    background-color: {bg_code} !important;
 }}
 [data-testid="stCode"] pre {{
     background-color: {bg_code} !important;
@@ -1057,6 +1090,7 @@ footer {{
     background: rgba(15, 23, 42, 0.28);
     color: #FFFFFF !important;
 }}
+/* Menu lateral sem bolinhas pretas de rádio */
 [data-testid="stSidebar"] [role="radiogroup"] {{
     gap: 0.38rem;
 }}
@@ -1079,15 +1113,31 @@ footer {{
     border-left: 5px solid var(--hu-accent);
     font-weight: 700;
 }}
-[data-testid="stSidebar"] [data-baseweb="radio"] > div:first-child,
-[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {{
+[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child,
+[data-testid="stSidebar"] [data-baseweb="radio"] > div:first-child {{
     display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
 }}
+/* Inputs, textareas e selectbox limpos no claro e no escuro */
 textarea, input[type="text"], input[type="password"], [data-baseweb="select"] > div {{
     background-color: var(--hu-input) !important;
     color: var(--hu-title) !important;
     border-radius: 10px !important;
     border: 1.5px solid var(--hu-border-strong) !important;
+}}
+textarea::placeholder, input::placeholder {{
+    color: {placeholder_col} !important;
+    opacity: 1 !important;
+}}
+[data-baseweb="select"] svg {{
+    fill: var(--hu-text) !important;
+    color: var(--hu-text) !important;
+    background: transparent !important;
+}}
+[data-baseweb="select"] > div > div {{
+    background-color: transparent !important;
 }}
 textarea:focus, input[type="text"]:focus {{
     border-color: var(--hu-accent) !important;
@@ -1147,6 +1197,10 @@ div.stButton > button[kind="primary"] {{
     font-weight: 700 !important;
     padding: 0.65rem 1.1rem !important;
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18) !important;
+}}
+div.stButton > button[kind="primary"] p,
+div.stButton > button[kind="primary"] span {{
+    color: #FFFFFF !important;
 }}
 div.stButton > button[kind="primary"]:hover {{
     filter: brightness(1.08);
