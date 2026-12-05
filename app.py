@@ -3312,7 +3312,7 @@ elif pagina == "🩺 Evoluções (CM / CC)":
                 key="inp_ev_referencia",
                 height=340,
                 label_visibility="collapsed",
-
+            )
     with col_hoje:
         with st.container(border=True):
             st.markdown(
