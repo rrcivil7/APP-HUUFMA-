@@ -4,7 +4,7 @@ import json
 import os
 import re
 import textwrap
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import pymupdf as fitz
@@ -25,67 +25,10 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# CSS leve e compatível com tema claro e escuro
-st.markdown(
-    """
-    <style>
-    .block-container {
-        padding-top: 1.8rem;
-        padding-bottom: 3rem;
-        max-width: 1120px;
-    }
-    .hu-header {
-        padding: 0.9rem 1.2rem;
-        border-radius: 10px;
-        border-left: 5px solid #0E5A8A;
-        background: rgba(14, 90, 138, 0.08);
-        margin-bottom: 1.2rem;
-    }
-    .hu-header h2 {
-        margin: 0 0 0.2rem 0;
-        font-size: 1.45rem;
-        font-weight: 700;
-    }
-    .hu-header p {
-        margin: 0;
-        opacity: 0.82;
-        font-size: 0.92rem;
-    }
-    .hu-sidebar-brand {
-        padding: 0.65rem 0.8rem;
-        border-radius: 10px;
-        background: rgba(14, 90, 138, 0.10);
-        border: 1px solid rgba(14, 90, 138, 0.22);
-        margin-bottom: 0.6rem;
-    }
-    .hu-sidebar-brand h3 {
-        margin: 0;
-        font-size: 1.15rem;
-        font-weight: 700;
-    }
-    .hu-sidebar-brand span {
-        font-size: 0.78rem;
-        opacity: 0.8;
-    }
-    div.stButton > button[kind="primary"] {
-        border-radius: 8px;
-        font-weight: 600;
-        padding-top: 0.55rem;
-        padding-bottom: 0.55rem;
-    }
-    div.stDownloadButton > button {
-        border-radius: 8px;
-        font-weight: 600;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
 MODELOS_DIR = Path("modelos")
 MODELOS_DIR.mkdir(exist_ok=True)
 COORDS_FILE = MODELOS_DIR / "coordenadas.json"
-MODELO_IA = "gemini-3.5-flash-lite"
+MODELO_IA_PADRAO = "gemini-3.5-flash-lite"
 
 MIME_MAP = {
     ".pdf": "application/pdf",
@@ -93,7 +36,98 @@ MIME_MAP = {
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
     ".webp": "image/webp",
+    ".wav": "audio/wav",
+    ".mp3": "audio/mpeg",
+    ".m4a": "audio/mp4",
+    ".ogg": "audio/ogg",
 }
+
+PALETAS = {
+    "Azul HU-UFMA": {
+        "primary": "#0E5A8A",
+        "accent": "#1D8AC8",
+        "soft": "rgba(14, 90, 138, 0.09)",
+        "border": "rgba(14, 90, 138, 0.28)",
+        "badge_bg": "rgba(14, 90, 138, 0.14)",
+    },
+    "Verde Hospitalar": {
+        "primary": "#0F766E",
+        "accent": "#14B8A6",
+        "soft": "rgba(15, 118, 110, 0.09)",
+        "border": "rgba(15, 118, 110, 0.28)",
+        "badge_bg": "rgba(15, 118, 110, 0.14)",
+    },
+    "Índigo Clínico": {
+        "primary": "#3730A3",
+        "accent": "#6366F1",
+        "soft": "rgba(55, 48, 163, 0.09)",
+        "border": "rgba(55, 48, 163, 0.28)",
+        "badge_bg": "rgba(55, 48, 163, 0.14)",
+    },
+    "Bordô Cirúrgico": {
+        "primary": "#9F1239",
+        "accent": "#E11D48",
+        "soft": "rgba(159, 18, 57, 0.09)",
+        "border": "rgba(159, 18, 57, 0.28)",
+        "badge_bg": "rgba(159, 18, 57, 0.14)",
+    },
+    "Grafite Minimalista": {
+        "primary": "#334155",
+        "accent": "#64748B",
+        "soft": "rgba(51, 65, 85, 0.09)",
+        "border": "rgba(51, 65, 85, 0.28)",
+        "badge_bg": "rgba(51, 65, 85, 0.14)",
+    },
+}
+
+KITS_RECEITA_PADRAO = {
+    "Sintomáticos Gerais": (
+        "Dipirona 1 g comprimido - tomar 1 cp de 6/6h se dor ou febre (1 caixa)\n"
+        "Ondansetrona 4 mg comprimido - tomar 1 cp de 8/8h se náuseas ou vômitos (1 caixa)"
+    ),
+    "Dor / Pós-Operatório Leve": (
+        "Dipirona 1 g comprimido - tomar 1 cp de 6/6h por 5 dias (20 comprimidos)\n"
+        "Ibuprofeno 600 mg comprimido - tomar 1 cp de 8/8h após refeições por 3 dias se dor (10 comprimidos)\n"
+        "Omeprazol 20 mg cápsula - tomar 1 cápsula em jejum enquanto usar anti-inflamatório (10 cápsulas)"
+    ),
+    "Cuidado Dermatológico / Venoso": (
+        "Diosmin 1000 mg comprimido - tomar 1 comprimido ao dia (uso contínuo)\n"
+        "Ureia 10% creme - passar na pele afetada 2 vezes ao dia (1 tubo)"
+    ),
+    "Infecção Urinária Não Complicada (Modelo)": (
+        "Nitrofurantoína 100 mg cápsula - tomar 1 cápsula de 6/6h por 5 dias (20 cápsulas)\n"
+        "Fenazopiridina 200 mg comprimido - tomar 1 comprimido de 8/8h por 2 dias se ardência para urinar (6 comprimidos)"
+    ),
+}
+
+PREFS_PADRAO = {
+    "paleta": "Azul HU-UFMA",
+    "densidade": "Confortável",
+    "mostrar_dicas": True,
+    "nome_profissional": "",
+    "crm_matricula": "",
+    "preceptoria_padrao": "",
+    "enfermaria_padrao": "Clínica Médica",
+    "especialidade_padrao": "",
+    "cidade_uf": "SÃO LUÍS/MA",
+    "assinatura_final": "",
+    "estilo_detalhe": "Equilibrado",
+    "caixa_alta": False,
+    "regras_extras": "",
+    "modelo_ia": MODELO_IA_PADRAO,
+    "kits_receita": dict(KITS_RECEITA_PADRAO),
+}
+
+MODULOS_NAV = [
+    "🩺 Evoluções (CM / CC)",
+    "🧪 Extrator de Exames",
+    "📋 Documentos Administrativos",
+    "💊 Receituários",
+    "🗓️ Consultas Ambulatoriais",
+    "🧠 Copiloto Clínico IA",
+    "📂 Acervo de Modelos",
+    "⚙️ Personalização",
+]
 
 REGRA_NOME_OBRIGATORIA = (
     "- PROIBIÇÃO ABSOLUTA DE NOME GENÉRICO: NUNCA invente ou escreva nomes genéricos como "
@@ -510,11 +544,160 @@ TERMOS_BUSCA_MODELO = {
 }
 
 
-def cabecalho_modulo(icone: str, titulo: str, subtitulo: str):
+# ---------------------------------------------------------------------------
+# ESTADO, PREFERÊNCIAS E ESTILO VISUAL DINÂMICO
+# ---------------------------------------------------------------------------
+def inicializar_estado():
+    if "prefs" not in st.session_state:
+        st.session_state["prefs"] = copy.deepcopy(PREFS_PADRAO)
+    else:
+        for k, v in PREFS_PADRAO.items():
+            if k not in st.session_state["prefs"]:
+                st.session_state["prefs"][k] = copy.deepcopy(v)
+    if "historico" not in st.session_state:
+        st.session_state["historico"] = []
+    if "nav_modulo" not in st.session_state:
+        st.session_state["nav_modulo"] = MODULOS_NAV[0]
+    if "_ir_para_modulo" in st.session_state:
+        destino = st.session_state.pop("_ir_para_modulo")
+        if destino in MODULOS_NAV:
+            st.session_state["nav_modulo"] = destino
+
+
+def aplicar_css_dinamico(prefs: dict):
+    pal = PALETAS.get(prefs.get("paleta", "Azul HU-UFMA"), PALETAS["Azul HU-UFMA"])
+    compacto = prefs.get("densidade") == "Compacta"
+    pad_top = "1.1rem" if compacto else "1.7rem"
+    hdr_pad = "0.75rem 1.05rem" if compacto else "1.05rem 1.35rem"
+
+    st.markdown(
+        f"""
+        <style>
+        :root {{
+            --hu-primary: {pal['primary']};
+            --hu-accent: {pal['accent']};
+            --hu-soft: {pal['soft']};
+            --hu-border: {pal['border']};
+            --hu-badge: {pal['badge_bg']};
+        }}
+        .block-container {{
+            padding-top: {pad_top};
+            padding-bottom: 3rem;
+            max-width: 1180px;
+        }}
+        .hu-header {{
+            padding: {hdr_pad};
+            border-radius: 14px;
+            border: 1px solid var(--hu-border);
+            border-left: 6px solid var(--hu-primary);
+            background: linear-gradient(135deg, var(--hu-soft) 0%, rgba(255,255,255,0.0) 100%);
+            margin-bottom: 1.15rem;
+        }}
+        .hu-header-top {{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }}
+        .hu-header h2 {{
+            margin: 0;
+            font-size: 1.48rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }}
+        .hu-header p {{
+            margin: 0.3rem 0 0 0;
+            opacity: 0.84;
+            font-size: 0.92rem;
+        }}
+        .hu-badge {{
+            display: inline-block;
+            padding: 0.22rem 0.65rem;
+            border-radius: 999px;
+            background: var(--hu-badge);
+            border: 1px solid var(--hu-border);
+            font-size: 0.76rem;
+            font-weight: 600;
+        }}
+        .hu-sidebar-brand {{
+            padding: 0.8rem 0.9rem;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--hu-soft) 0%, var(--hu-badge) 100%);
+            border: 1px solid var(--hu-border);
+            margin-bottom: 0.7rem;
+        }}
+        .hu-sidebar-brand h3 {{
+            margin: 0;
+            font-size: 1.15rem;
+            font-weight: 700;
+        }}
+        .hu-sidebar-brand span {{
+            font-size: 0.78rem;
+            opacity: 0.85;
+            display: block;
+            margin-top: 0.15rem;
+        }}
+        .hu-pill-row {{
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-top: 0.45rem;
+        }}
+        .hu-pill {{
+            font-size: 0.72rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 6px;
+            background: var(--hu-soft);
+            border: 1px solid var(--hu-border);
+            opacity: 0.92;
+        }}
+        div.stButton > button[kind="primary"] {{
+            background-color: var(--hu-primary);
+            border-color: var(--hu-primary);
+            color: #FFFFFF;
+            border-radius: 10px;
+            font-weight: 600;
+            padding-top: 0.55rem;
+            padding-bottom: 0.55rem;
+            transition: all 0.15s ease;
+        }}
+        div.stButton > button[kind="primary"]:hover {{
+            background-color: var(--hu-accent);
+            border-color: var(--hu-accent);
+            transform: translateY(-1px);
+        }}
+        div.stButton > button[kind="secondary"] {{
+            border-radius: 9px;
+            font-weight: 500;
+        }}
+        div.stDownloadButton > button {{
+            border-radius: 9px;
+            font-weight: 600;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def cabecalho_modulo(icone: str, titulo: str, subtitulo: str, badge: str = ""):
+    prefs = st.session_state["prefs"]
+    badges_html = ""
+    if badge:
+        badges_html += f"<span class='hu-badge'>{badge}</span>"
+    if prefs.get("estilo_detalhe") and prefs["estilo_detalhe"] != "Equilibrado":
+        badges_html += f" <span class='hu-badge'>Estilo: {prefs['estilo_detalhe']}</span>"
+    if prefs.get("caixa_alta"):
+        badges_html += " <span class='hu-badge'>CAIXA ALTA</span>"
+
     st.markdown(
         f"""
         <div class="hu-header">
-            <h2>{icone} {titulo}</h2>
+            <div class="hu-header-top">
+                <h2>{icone} {titulo}</h2>
+                <div>{badges_html}</div>
+            </div>
             <p>{subtitulo}</p>
         </div>
         """,
@@ -522,8 +705,79 @@ def cabecalho_modulo(icone: str, titulo: str, subtitulo: str):
     )
 
 
+def registrar_historico(modulo: str, titulo: str, texto: str):
+    if not (texto or "").strip():
+        return
+    item = {
+        "hora": datetime.now().strftime("%H:%M"),
+        "modulo": modulo,
+        "titulo": titulo,
+        "texto": texto,
+    }
+    hist = st.session_state["historico"]
+    hist.insert(0, item)
+    st.session_state["historico"] = hist[:15]
+
+
+def construir_preferencias_prompt(incluir_assinatura: bool = False) -> str:
+    prefs = st.session_state["prefs"]
+    regras = []
+
+    estilo = prefs.get("estilo_detalhe", "Equilibrado")
+    if estilo == "Ultra-conciso":
+        regras.append("- ESTILO DE REDAÇÃO: Ultra-conciso e telegráfico, frases bem curtas e diretas ao ponto, sem redundâncias.")
+    elif estilo == "Detalhado":
+        regras.append("- ESTILO DE REDAÇÃO: Completo e bem detalhado clinicamente, preservando todas as nuances dos dados enviados.")
+
+    if prefs.get("caixa_alta"):
+        regras.append("- FORMATAÇÃO DE CAIXA: Escreva todo o texto gerado em CAIXA ALTA (padrão AGHU clássico), preservando símbolos e números.")
+
+    if prefs.get("regras_extras", "").strip():
+        regras.append(f"- PREFERÊNCIAS PERSONALIZADAS DO USUÁRIO (SEGUIR SEM QUEBRAR A ESTRUTURA): {prefs['regras_extras'].strip()}")
+
+    if incluir_assinatura and prefs.get("assinatura_final", "").strip():
+        regras.append(f"- ASSINATURA AO FINAL DO TEXTO: Acrescente uma linha em branco ao final e escreva exatamente '{prefs['assinatura_final'].strip()}'.")
+
+    return "\n".join(regras)
+
+
+def bloco_entrada_audio(chave: str, label: str = "🎙️ Ditar por áudio (opcional — a IA transcreve e já estrutura)"):
+    if not hasattr(st, "audio_input"):
+        return None
+    with st.expander(label, expanded=False):
+        st.caption("Grave direto pelo microfone do celular ou computador. Pode falar fora de ordem que a IA organiza.")
+        audio = st.audio_input("Clique no microfone para gravar:", key=f"aud_{chave}")
+        return audio
+    return None
+
+
+def extrair_anexo_audio(audio_obj) -> list[tuple[str, bytes]]:
+    if audio_obj is None:
+        return []
+    try:
+        dados = audio_obj.getvalue()
+        if dados:
+            return [("ditado_clinico.wav", dados)]
+    except Exception:
+        pass
+    return []
+
+
+def navegar_com_dados(modulo_destino: str, chave_prefill: str, texto: str):
+    st.session_state[chave_prefill] = texto
+    st.session_state["_ir_para_modulo"] = modulo_destino
+    st.rerun()
+
+
+def consumir_prefill(chave_prefill: str, chave_widget: str):
+    if chave_prefill in st.session_state:
+        st.session_state[chave_widget] = st.session_state.pop(chave_prefill)
+
+
+# ---------------------------------------------------------------------------
+# FUNÇÕES CLÍNICAS, IA E PREENCHIMENTO DE DOCUMENTOS (PRESERVADAS INTEGRALMENTE)
+# ---------------------------------------------------------------------------
 def _sanitizar_nome_paciente(nome: str) -> str:
-    """Remove qualquer nome genérico/inventado, deixando em branco quando não for nome próprio real."""
     s = " ".join((nome or "").split()).strip()
     if not s:
         return ""
@@ -645,6 +899,7 @@ def extrair_texto_docx(file_bytes: bytes) -> str:
 def chamar_ia(api_key: str, prompt: str, anexos=None, json_mode: bool = False, temperature: float = 0.2) -> str:
     if not api_key:
         raise ValueError("Chave da API Gemini não configurada. Configure GEMINI_API_KEY nos Secrets ou no arquivo .env.")
+    modelo_ativo = (st.session_state.get("prefs", {}).get("modelo_ia") or MODELO_IA_PADRAO).strip()
     client = genai.Client(api_key=api_key)
     conteudos = [prompt]
     for nome, dados in anexos or []:
@@ -658,7 +913,7 @@ def chamar_ia(api_key: str, prompt: str, anexos=None, json_mode: bool = False, t
     config = types.GenerateContentConfig(temperature=temperature)
     if json_mode:
         config.response_mime_type = "application/json"
-    resposta = client.models.generate_content(model=MODELO_IA, contents=conteudos, config=config)
+    resposta = client.models.generate_content(model=modelo_ativo, contents=conteudos, config=config)
     return (resposta.text or "").strip()
 
 
@@ -706,7 +961,7 @@ def _copiar_estilo_run(run_origem, run_destino):
         pass
 
 
-def _preencher_container_receita_docx(container, kv: dict[str, str], largura_chars: int = 46):
+def _preencher_container_receita_docx(container, kv: dict[str, str], largura_chars: int = 46, cidade_uf: str = "SÃO LUÍS/MA"):
     paragrafos = list(container.paragraphs)
     if not paragrafos:
         return False
@@ -736,11 +991,12 @@ def _preencher_container_receita_docx(container, kv: dict[str, str], largura_cha
         r_val.bold = True
 
     data_str = (kv.get("DATA") or "").strip()
+    cidade_limpa = (cidade_uf or "SÃO LUÍS/MA").strip().upper()
     if idx_data is not None and data_str:
         p_data = paragrafos[idx_data]
         run_data_ref = p_data.runs[0] if p_data.runs else run_ref
         p_data.text = ""
-        r_d = p_data.add_run(f"SÃO LUÍS/MA – {data_str}")
+        r_d = p_data.add_run(f"{cidade_limpa} – {data_str}")
         _copiar_estilo_run(run_data_ref, r_d)
         r_d.bold = True
 
@@ -815,7 +1071,7 @@ def _preencher_container_receita_docx(container, kv: dict[str, str], largura_cha
     return True
 
 
-def preencher_docx_modelo(modelo_bytes: bytes, conteudo_gerado: str, dados_id: dict, api_key: str):
+def preencher_docx_modelo(modelo_bytes: bytes, conteudo_gerado: str, dados_id: dict, api_key: str, cidade_uf: str = "SÃO LUÍS/MA"):
     try:
         tpl = DocxTemplate(io.BytesIO(modelo_bytes))
         tags = sorted(tpl.get_undeclared_template_variables())
@@ -850,11 +1106,11 @@ def preencher_docx_modelo(modelo_bytes: bytes, conteudo_gerado: str, dados_id: d
                 if id(celula._tc) in celulas_visitadas:
                     continue
                 celulas_visitadas.add(id(celula._tc))
-                if _preencher_container_receita_docx(celula, kv, largura_chars=largura_est):
+                if _preencher_container_receita_docx(celula, kv, largura_chars=largura_est, cidade_uf=cidade_uf):
                     preenchido = True
 
     if not preenchido:
-        if _preencher_container_receita_docx(doc, kv, largura_chars=65):
+        if _preencher_container_receita_docx(doc, kv, largura_chars=65, cidade_uf=cidade_uf):
             preenchido = True
 
     if preenchido:
@@ -1171,6 +1427,7 @@ def _renderizar_prescricao_na_via(
     data_str: str,
     cor_tinta: tuple[float, float, float],
     fs_base: float = 8.5,
+    cidade_uf: str = "SÃO LUÍS/MA",
 ):
     largura_util = max(80.0, x_dir - x_esq)
     espaco_rodape = 54.0 if data_str else 38.0
@@ -1291,7 +1548,7 @@ def _renderizar_prescricao_na_via(
             fontname="helv",
             color=cor_tinta,
         )
-        txt_data = f"SÃO LUÍS/MA – {data_str}"
+        txt_data = f"{(cidade_uf or 'SÃO LUÍS/MA').strip().upper()} – {data_str}"
         w_data = fitz.get_text_length(txt_data, fontname="hebo", fontsize=8.0)
         pagina.insert_text(
             fitz.Point(max(x_esq, x_centro - w_data / 2.0), y_data),
@@ -1470,6 +1727,7 @@ def _renderizar_controle_especial_multipagina(
     modelo_bytes: bytes,
     kv: dict[str, str],
     cor_tinta: tuple[float, float, float],
+    cidade_uf: str = "SÃO LUÍS/MA",
 ) -> tuple[bytes, list[bytes]]:
     doc_base = fitz.open(stream=modelo_bytes, filetype="pdf")
     pag0 = doc_base[0]
@@ -1525,6 +1783,7 @@ def _renderizar_controle_especial_multipagina(
     doc_final = fitz.open()
     pdfs_individuais: list[bytes] = []
     data_str = (kv.get("DATA") or "").strip()
+    cidade_limpa = (cidade_uf or "SÃO LUÍS/MA").strip().upper()
     nome_pac_limpo = _sanitizar_nome_paciente(kv.get("PACIENTE") or kv.get("NOME") or "").upper()
 
     for linhas_desta_folha in paginas_meds:
@@ -1594,7 +1853,7 @@ def _renderizar_controle_especial_multipagina(
 
             if data_str and linhas_y:
                 y_ultima_linha = linhas_y[-1] - 2.0
-                txt_data_rodape = f"SÃO LUÍS/MA – {data_str}"
+                txt_data_rodape = f"{cidade_limpa} – {data_str}"
                 w_data = fitz.get_text_length(txt_data_rodape, fontname="hebo", fontsize=8.0)
                 pag.insert_text(
                     fitz.Point(max(x_esq, x_dir - w_data), y_ultima_linha),
@@ -1619,6 +1878,7 @@ def preencher_pdf_original(
     conteudo_gerado: str,
     dados_id: dict,
     api_key: str,
+    cidade_uf: str = "SÃO LUÍS/MA",
 ) -> tuple[bytes, list[bytes]]:
     doc = fitz.open(stream=modelo_bytes, filetype="pdf")
     pagina = doc[0]
@@ -1656,7 +1916,7 @@ def preencher_pdf_original(
 
     if "FOR.GAS.795" in texto_pagina or "RECEITUÁRIO CONTROLE ESPECIAL" in texto_pagina:
         doc.close()
-        return _renderizar_controle_especial_multipagina(modelo_bytes, kv, cor_tinta)
+        return _renderizar_controle_especial_multipagina(modelo_bytes, kv, cor_tinta, cidade_uf=cidade_uf)
 
     if "FOR.GAS.243" in texto_pagina or "PROCEDIMENTOS AMBULATORIAIS" in texto_pagina:
         _renderizar_apac_for_gas_243(pagina, kv, cor_tinta)
@@ -1782,6 +2042,7 @@ def preencher_pdf_original(
                 data_str=kv.get("DATA", ""),
                 cor_tinta=cor_tinta,
                 fs_base=8.5,
+                cidade_uf=cidade_uf,
             )
 
     else:
@@ -1841,21 +2102,96 @@ def seletor_modelo_recolhido(chave: str, rotulo: str, extensoes: list[str]):
     return None, None
 
 
-def renderizar_saida_editavel(chave_estado: str, titulo_doc: str, nome_arquivo_base: str):
+def renderizar_saida_editavel(
+    chave_estado: str,
+    titulo_doc: str,
+    nome_arquivo_base: str,
+    api_key: str,
+    habilitar_atalhos_clinicos: bool = False,
+):
+    # Aplica eventual texto refinado pendente antes de instanciar o text_area
+    pending_key = f"_pending_{chave_estado}"
+    if pending_key in st.session_state:
+        st.session_state[chave_estado] = st.session_state.pop(pending_key)
+
     if chave_estado not in st.session_state or not st.session_state[chave_estado]:
         return
+
     st.markdown("")
     with st.container(border=True):
-        st.subheader("✅ Resultado Gerado")
-        tab_copiar, tab_editar = st.tabs(["📋 Copiar para o AGHU (1 clique)", "✏️ Editar texto"])
+        c_top1, c_top2 = st.columns([3, 1.4])
+        with c_top1:
+            st.subheader("✅ Resultado Gerado")
+        with c_top2:
+            txt_atual_len = len(st.session_state[chave_estado])
+            st.caption(f"📏 {txt_atual_len} caracteres • {len(st.session_state[chave_estado].splitlines())} linhas")
+
+        tab_copiar, tab_editar, tab_refinar = st.tabs([
+            "📋 Copiar para o AGHU (1 clique)",
+            "✏️ Editar manualmente",
+            "✨ Refinar com IA",
+        ])
+
         with tab_editar:
             texto_editado = st.text_area(
-                "Faça ajustes manuais se desejar (as alterações refletem na aba de cópia e no download):",
+                "Edite livremente (as alterações refletem na aba de cópia e no download):",
                 key=chave_estado,
-                height=340,
+                height=350,
             )
+
         with tab_copiar:
             st.code(texto_editado, language=None)
+
+        with tab_refinar:
+            st.caption("Ajuste o texto atual sem precisar colar os dados de novo:")
+            r1, r2, r3, r4 = st.columns(4)
+            acao_rapida = None
+            with r1:
+                if st.button("✂️ Mais conciso", key=f"ref_conc_{chave_estado}", use_container_width=True):
+                    acao_rapida = "Deixe o texto mais conciso e objetivo, mantendo 100% dos dados clínicos essenciais, números e estrutura exata."
+            with r2:
+                if st.button("🔍 Mais detalhado", key=f"ref_det_{chave_estado}", use_container_width=True):
+                    acao_rapida = "Enriqueça levemente a redação clínica (especialmente HDA/evolução/conduta) mantendo fidelidade absoluta aos dados sem inventar achados."
+            with r3:
+                if st.button("📝 Revisar português", key=f"ref_rev_{chave_estado}", use_container_width=True):
+                    acao_rapida = "Corrija erros de português, digitação, concordância e padronize abreviações médicas preservando integralmente a estrutura."
+            with r4:
+                if st.button("🔠 Converter CAIXA ALTA", key=f"ref_up_{chave_estado}", use_container_width=True):
+                    st.session_state[pending_key] = texto_editado.upper()
+                    st.rerun()
+
+            instrucao_custom = st.text_input(
+                "Ou peça um ajuste específico à IA:",
+                key=f"inp_ref_{chave_estado}",
+                placeholder="Ex.: Adicionar furosemida 40mg na conduta 2, remover pendência do eco, mudar data para 05/12/2026...",
+            )
+            if st.button("✨ Aplicar ajuste personalizado", key=f"btn_ref_custom_{chave_estado}", type="primary"):
+                if instrucao_custom.strip():
+                    acao_rapida = instrucao_custom.strip()
+                else:
+                    st.warning("Escreva qual ajuste você quer aplicar.")
+
+            if acao_rapida:
+                prompt_ref = (
+                    "Você está refinando um documento médico do HU-UFMA já estruturado.\n"
+                    f"INSTRUÇÃO DE AJUSTE: {acao_rapida}\n\n"
+                    "Regras obrigatórias:\n"
+                    "- Preserve exatamente a estrutura, marcadores (#, >>>) e formato em texto puro (sem Markdown ** ou tabelas).\n"
+                    f"{REGRA_NOME_OBRIGATORIA}\n"
+                    "- Não invente dados clínicos não informados e não escreva '--- FIM ---'.\n"
+                    "- Retorne APENAS o documento atualizado.\n\n"
+                    f"DOCUMENTO ATUAL:\n{texto_editado}"
+                )
+                with st.spinner("Refinando texto com IA..."):
+                    try:
+                        novo_txt = chamar_ia(api_key, prompt_ref, temperature=0.1)
+                        registrar_historico("Refinamento IA", f"Ajuste • {titulo_doc}", novo_txt)
+                        st.session_state[pending_key] = novo_txt
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Erro ao refinar: {e}")
+
+        # Barra de downloads
         c1, c2 = st.columns(2)
         with c1:
             st.download_button(
@@ -1864,6 +2200,7 @@ def renderizar_saida_editavel(chave_estado: str, titulo_doc: str, nome_arquivo_b
                 file_name=f"{nome_arquivo_base}.txt",
                 mime="text/plain",
                 use_container_width=True,
+                key=f"dl_txt_{chave_estado}",
             )
         with c2:
             st.download_button(
@@ -1872,10 +2209,32 @@ def renderizar_saida_editavel(chave_estado: str, titulo_doc: str, nome_arquivo_b
                 file_name=f"{nome_arquivo_base}.docx",
                 mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 use_container_width=True,
+                key=f"dl_docx_{chave_estado}",
             )
 
+        # Fluxo integrado para outros módulos
+        if habilitar_atalhos_clinicos:
+            st.markdown("<div style='height:0.35rem;'></div>", unsafe_allow_html=True)
+            st.caption("🔗 Continuar fluxo com este texto:")
+            a1, a2, a3 = st.columns(3)
+            with a1:
+                if st.button("💊 Enviar p/ Receituário", key=f"send_rec_{chave_estado}", use_container_width=True):
+                    navegar_com_dados("💊 Receituários", "_prefill_rec_meds", texto_editado)
+            with a2:
+                if st.button("📋 Enviar p/ APAC / Imagem", key=f"send_doc_{chave_estado}", use_container_width=True):
+                    navegar_com_dados("📋 Documentos Administrativos", "_prefill_doc_bruto", texto_editado)
+            with a3:
+                if st.button("🧠 Auditar no Copiloto IA", key=f"send_cop_{chave_estado}", use_container_width=True):
+                    navegar_com_dados("🧠 Copiloto Clínico IA", "_prefill_copiloto", texto_editado)
 
-# Autenticação automática via .env (local) ou st.secrets (nuvem)
+
+# ---------------------------------------------------------------------------
+# INICIALIZAÇÃO E AUTENTICAÇÃO GLOBAL
+# ---------------------------------------------------------------------------
+inicializar_estado()
+prefs = st.session_state["prefs"]
+aplicar_css_dinamico(prefs)
+
 api_key = os.getenv("GEMINI_API_KEY", "")
 if not api_key:
     try:
@@ -1883,12 +2242,21 @@ if not api_key:
     except Exception:
         api_key = ""
 
+# ---------------------------------------------------------------------------
+# BARRA LATERAL (NAVEGAÇÃO + STATUS + HISTÓRICO RÁPIDO)
+# ---------------------------------------------------------------------------
 with st.sidebar:
+    perfil_label = prefs.get("nome_profissional") or "Documentação Clínica & Prescrições"
+    crm_label = f" • {prefs['crm_matricula']}" if prefs.get("crm_matricula") else ""
     st.markdown(
-        """
+        f"""
         <div class="hu-sidebar-brand">
             <h3>🏥 Assistente HU-UFMA</h3>
-            <span>Documentação Clínica & Prescrições</span>
+            <span>{perfil_label}{crm_label}</span>
+            <div class="hu-pill-row">
+                <span class="hu-pill">{prefs['paleta']}</span>
+                <span class="hu-pill">{prefs['estilo_detalhe']}</span>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -1896,21 +2264,46 @@ with st.sidebar:
 
     pagina = st.radio(
         "Navegação",
-        [
-            "🩺 Evoluções (CM / CC)",
-            "🧪 Extrator de Exames",
-            "📋 Documentos Administrativos",
-            "💊 Receituários",
-            "🗓️ Consultas Ambulatoriais",
-            "📂 Acervo de Modelos",
-        ],
+        MODULOS_NAV,
+        key="nav_modulo",
         label_visibility="collapsed",
     )
 
     st.divider()
+
+    # Histórico da sessão
+    hist = st.session_state["historico"]
+    with st.expander(f"🕒 Histórico da sessão ({len(hist)})", expanded=False):
+        if not hist:
+            st.caption("Seus últimos documentos gerados aparecerão aqui.")
+        else:
+            for idx_h, item in enumerate(hist[:8]):
+                st.markdown(f"**{item['hora']}** • {item['titulo']}")
+                if st.button("Abrir", key=f"hist_open_{idx_h}", use_container_width=True):
+                    st.session_state["hist_preview"] = item
+            if st.button("🗑️ Limpar histórico", key="btn_limpar_hist", use_container_width=True):
+                st.session_state["historico"] = []
+                st.session_state.pop("hist_preview", None)
+                st.rerun()
+
+    st.divider()
     qtd_modelos = len(listar_modelos_salvos())
     status_api = "🟢 IA conectada" if api_key else "🔴 Chave API não configurada"
-    st.caption(f"{status_api}  \n📁 {qtd_modelos} modelo(s) no acervo")
+    st.caption(f"{status_api}  \n📁 {qtd_modelos} modelo(s) • ⚡ `{prefs['modelo_ia']}`")
+
+
+# Visualizador rápido de item aberto do histórico
+if st.session_state.get("hist_preview"):
+    item_h = st.session_state["hist_preview"]
+    with st.container(border=True):
+        ch1, ch2 = st.columns([5, 1])
+        with ch1:
+            st.markdown(f"### 🕒 Histórico — {item_h['titulo']} ({item_h['hora']})")
+        with ch2:
+            if st.button("✖ Fechar", key="fechar_hist_preview", use_container_width=True):
+                st.session_state.pop("hist_preview", None)
+                st.rerun()
+        st.code(item_h["texto"], language=None)
 
 
 # ---------------------------------------------------------------------------
@@ -1920,13 +2313,20 @@ if pagina == "🩺 Evoluções (CM / CC)":
     cabecalho_modulo(
         "🩺",
         "Evoluções de Enfermaria",
-        "Consolide evolução prévia, controles de 24h, exame físico e exames no padrão limpo para o AGHU (Clínica Médica ou Cirúrgica).",
+        "Consolide evolução prévia, controles de 24h, áudio ditado, exame físico e exames no padrão limpo para o AGHU.",
+        badge="Clínica Médica & Cirúrgica",
     )
 
     with st.container(border=True):
+        idx_enf_padrao = 0 if prefs.get("enfermaria_padrao") == "Clínica Médica" else 1
         col_e1, col_e2, col_e3 = st.columns([2, 1.2, 1.4])
         with col_e1:
-            enfermaria = st.radio("Enfermaria:", ["Clínica Médica", "Clínica Cirúrgica"], horizontal=True)
+            enfermaria = st.radio(
+                "Enfermaria:",
+                ["Clínica Médica", "Clínica Cirúrgica"],
+                index=idx_enf_padrao,
+                horizontal=True,
+            )
         with col_e2:
             data_evolucao = st.date_input("Data da evolução:", value=date.today(), format="DD/MM/YYYY")
         with col_e3:
@@ -1947,21 +2347,24 @@ if pagina == "🩺 Evoluções (CM / CC)":
     with st.container(border=True):
         dados_clinicos = st.text_area(
             "Dados clínicos (evolução anterior, controles 24h, exame físico, exames e condutas):",
-            height=220,
+            height=215,
             placeholder="Cole aqui a evolução anterior, sinais vitais, exames recentes e atualizações do dia...",
         )
+        audio_ev = bloco_entrada_audio("evolucao")
         anexos_extra = st.file_uploader(
-            "Anexar exames ou prescrições de apoio (opcional):",
-            type=["pdf", "png", "jpg", "jpeg", "txt"],
+            "Anexar exames, prescrições ou áudios de apoio (opcional):",
+            type=["pdf", "png", "jpg", "jpeg", "txt", "wav", "mp3", "m4a"],
             accept_multiple_files=True,
         )
-        gerar_ev = st.button("Gerar Evolução", type="primary", use_container_width=True)
+        gerar_ev = st.button("✨ Gerar Evolução", type="primary", use_container_width=True)
 
     if gerar_ev:
-        if not dados_clinicos.strip() and not anexos_extra:
-            st.warning("Informe os dados clínicos ou anexe algum arquivo.")
+        anexos_audio = extrair_anexo_audio(audio_ev)
+        if not dados_clinicos.strip() and not anexos_extra and not anexos_audio:
+            st.warning("Informe os dados clínicos, grave um áudio ou anexe algum arquivo.")
         else:
             info_dias = calcular_dih_e_dpo(dados_clinicos, data_evolucao, contar_dia_adm)
+            prefs_prompt = construir_preferencias_prompt(incluir_assinatura=True)
             if modelo_nome and modelo_bytes:
                 instrucao_estrutura = "Siga EXATAMENTE a estrutura, cabeçalhos e seções do arquivo de modelo anexado."
             else:
@@ -1978,21 +2381,34 @@ if pagina == "🩺 Evoluções (CM / CC)":
                 f"{REGRA_NOME_OBRIGATORIA}\n"
                 "- NUNCA coloque códigos CID-10 (como I10, E03.9, A04.7, I21.1, etc.) em nenhuma linha da evolução. Escreva apenas o nome clínico dos diagnósticos.\n"
                 "- SEMPRE preencha quantos dias de internação (Nº DIH) no cabeçalho usando o cálculo acima.\n"
-                "- Mesmo se os dados de entrada estiverem fora de ordem, reorganize cada informação exatamente na seção e ordem do modelo.\n"
+                "- Mesmo se os dados de entrada (ou o áudio ditado) estiverem fora de ordem, reorganize cada informação exatamente na seção e ordem do modelo.\n"
                 "- Ordene os exames laboratoriais e de imagem do mais antigo para o mais recente.\n"
                 "- Mantenha exatamente os marcadores '#' e '>>>' do modelo (não converta para negrito ** ou tabelas, e nunca adicione linhas '--- FIM ---').\n"
                 "- NUNCA escreva '[COMPLETAR]', '[SEXO]', '[CIDADE-UF]' ou qualquer texto entre colchetes para campos ausentes: quando uma informação não tiver sido fornecida, deixe apenas o espaço em branco limpo após os dois pontos (ex.: 'ALERGIAS: ') e não invente achados clínicos.\n"
-                "- Se uma subseção de exames (como >>> SOROLOGIAS E MICROBIOLOGIA:) não tiver nenhum exame informado, omita essa subseção vazia.\n\n"
+                "- Se uma subseção de exames (como >>> SOROLOGIAS E MICROBIOLOGIA:) não tiver nenhum exame informado, omita essa subseção vazia.\n"
+                f"{prefs_prompt}\n\n"
                 f"DADOS DO PACIENTE / EVOLUÇÃO:\n{dados_clinicos}"
             )
-            arquivos = ([(modelo_nome, modelo_bytes)] if modelo_nome and modelo_bytes else []) + [(f.name, f.getvalue()) for f in anexos_extra or []]
+            arquivos = (
+                ([(modelo_nome, modelo_bytes)] if modelo_nome and modelo_bytes else [])
+                + [(f.name, f.getvalue()) for f in anexos_extra or []]
+                + anexos_audio
+            )
             with st.spinner("Consolidando evolução..."):
                 try:
-                    st.session_state["out_evolucao"] = chamar_ia(api_key, prompt, arquivos, temperature=0.1)
+                    out_txt = chamar_ia(api_key, prompt, arquivos, temperature=0.1)
+                    st.session_state["out_evolucao"] = out_txt
+                    registrar_historico("Evoluções", f"Evolução • {enfermaria}", out_txt)
                 except Exception as e:
                     st.error(f"Erro: {e}")
 
-    renderizar_saida_editavel("out_evolucao", f"Evolução - {enfermaria}", "evolucao_huufma")
+    renderizar_saida_editavel(
+        "out_evolucao",
+        f"Evolução - {enfermaria}",
+        "evolucao_huufma",
+        api_key=api_key,
+        habilitar_atalhos_clinicos=True,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -2001,16 +2417,26 @@ if pagina == "🩺 Evoluções (CM / CC)":
 elif pagina == "🧪 Extrator de Exames":
     cabecalho_modulo(
         "🧪",
-        "Extrator de Exames",
-        "Extraia resultados de PDFs, prints ou texto bruto e organize tudo em linha compacta pronta para a evolução.",
+        "Extrator Inteligente de Exames",
+        "Extraia exames laboratoriais, ECOTT e laudos de imagem de PDFs, prints ou texto bruto no formato compacto separado por barras (/).",
+        badge="Lab • ECOTT • Imagem",
     )
 
     with st.container(border=True):
-        modelo_nome, modelo_bytes = seletor_modelo_recolhido(
-            "exames",
-            "Usar modelo de formatação de exames personalizado (opcional)",
-            ["txt", "docx", "pdf"],
-        )
+        c_ex1, c_ex2 = st.columns([2, 1.2])
+        with c_ex1:
+            modelo_nome, modelo_bytes = seletor_modelo_recolhido(
+                "exames",
+                "Usar modelo de formatação de exames personalizado (opcional)",
+                ["txt", "docx", "pdf"],
+            )
+        with c_ex2:
+            destacar_alterados = st.checkbox(
+                "🚨 Gerar resumo de alterações críticas abaixo",
+                value=False,
+                help="Mantém o bloco de exames 100% limpo para o AGHU e mostra alertas clínicos em um painel separado.",
+            )
+
         arquivos_exames = st.file_uploader(
             "Envie PDFs, fotos ou prints de laudos:",
             type=["pdf", "png", "jpg", "jpeg", "webp"],
@@ -2021,7 +2447,7 @@ elif pagina == "🧪 Extrator de Exames":
             height=180,
             placeholder="Cole aqui resultados copiados do sistema ou laudos em texto...",
         )
-        gerar_ex = st.button("Extrair e Formatar Exames", type="primary", use_container_width=True)
+        gerar_ex = st.button("✨ Extrair e Resumir Exames", type="primary", use_container_width=True)
 
     if gerar_ex:
         if not texto_exames.strip() and not arquivos_exames:
@@ -2046,21 +2472,39 @@ elif pagina == "🧪 Extrator de Exames":
             arquivos = ([(modelo_nome, modelo_bytes)] if modelo_nome and modelo_bytes else []) + [(f.name, f.getvalue()) for f in arquivos_exames or []]
             with st.spinner("Extraindo e resumindo exames..."):
                 try:
-                    st.session_state["out_exames"] = chamar_ia(api_key, prompt, arquivos, temperature=0.1)
+                    out_ex = chamar_ia(api_key, prompt, arquivos, temperature=0.1)
+                    st.session_state["out_exames"] = out_ex
+                    registrar_historico("Exames", "Extração de Exames", out_ex)
+                    if destacar_alterados:
+                        prompt_alert = (
+                            "Analise os resultados de exames abaixo e liste de forma muito objetiva (em tópicos curtos): "
+                            "1) Alterações críticas ou de atenção imediata; 2) Tendências evolutivas (melhora/piora se houver mais de uma data). "
+                            "Seja conciso (máximo 8 linhas).\n\n"
+                            f"EXAMES:\n{out_ex}"
+                        )
+                        st.session_state["alerta_exames"] = chamar_ia(api_key, prompt_alert, temperature=0.1)
+                    else:
+                        st.session_state.pop("alerta_exames", None)
                 except Exception as e:
                     st.error(f"Erro: {e}")
 
-    renderizar_saida_editavel("out_exames", "Exames Complementares", "exames_evolucao")
+    if st.session_state.get("alerta_exames"):
+        st.warning(f"**🚨 Radar de Alterações (uso interno — não entra na cópia do AGHU):**\n\n{st.session_state['alerta_exames']}")
+
+    renderizar_saida_editavel("out_exames", "Exames Complementares", "exames_evolucao", api_key=api_key)
 
 
 # ---------------------------------------------------------------------------
 # MÓDULO 3: DOCUMENTOS ADMINISTRATIVOS
 # ---------------------------------------------------------------------------
 elif pagina == "📋 Documentos Administrativos":
+    consumir_prefill("_prefill_doc_bruto", "inp_doc_bruto")
+
     cabecalho_modulo(
         "📋",
         "Documentos Administrativos",
         "Preencha automaticamente formulários oficiais do HU-UFMA (Exames de Imagem e APAC) ou gere Atestados e Relatórios Médicos.",
+        badge="FOR.GAS.059 • FOR.GAS.243 • INSS",
     )
 
     with st.container(border=True):
@@ -2090,37 +2534,47 @@ elif pagina == "📋 Documentos Administrativos":
             else:
                 st.caption("⚠️ Nenhum formulário correspondente encontrado na pasta `modelos/`.")
         else:
-            st.caption("📝 Saída em bloco de texto pronto para copiar no Word ou prontuário.")
+            st.caption("📝 Saída em texto corrido pronto para copiar no Word ou prontuário.")
 
     with st.container(border=True):
         dados_brutos = st.text_area(
             "Cole os dados do paciente, resumo clínico e o exame/procedimento solicitado:",
+            key="inp_doc_bruto",
             height=220,
             placeholder="Ex.: PRONT: 1655493 - L: 1235B - NOME: MARIA SILVA - CNS: 700... DN: 02/06/1978. Solicitação nº 239182364: TC de crânio sem contraste...",
         )
+        audio_doc = bloco_entrada_audio("doc_adm")
         anexos_doc = st.file_uploader(
             "Anexar print do paciente ou exames de apoio (opcional):",
-            type=["pdf", "png", "jpg", "jpeg", "txt"],
+            type=["pdf", "png", "jpg", "jpeg", "txt", "wav", "mp3", "m4a"],
             accept_multiple_files=True,
         )
-        gerar_doc = st.button("Extrair Dados e Preencher Documento", type="primary", use_container_width=True)
+        gerar_doc = st.button("✨ Extrair Dados e Preencher Documento", type="primary", use_container_width=True)
 
     if gerar_doc:
-        if not dados_brutos.strip() and not anexos_doc:
-            st.warning("Cole os dados do paciente/solicitação ou anexe um arquivo.")
+        anexos_audio = extrair_anexo_audio(audio_doc)
+        if not dados_brutos.strip() and not anexos_doc and not anexos_audio:
+            st.warning("Cole os dados do paciente/solicitação, grave um áudio ou anexe um arquivo.")
         else:
             regra_form = ESPECIFICACOES_HUUFMA.get(
                 tipo_doc,
                 "Identifique e preencha todos os campos do documento.",
             )
+            prof_padrao = ""
+            if prefs.get("nome_profissional"):
+                crm_txt = f" - {prefs['crm_matricula']}" if prefs.get("crm_matricula") else ""
+                prof_padrao = f"- Se o nome do profissional solicitante/médico não estiver nos dados enviados, use: {prefs['nome_profissional']}{crm_txt}.\n"
+
+            cidade_padrao = prefs.get("cidade_uf", "SÃO LUÍS/MA").replace("/", " - ")
             if eh_texto_corrido:
                 prompt = (
                     f"Você é um assistente médico do HU-UFMA redigindo: {tipo_doc}.\n"
                     f"{regra_form}\n\n"
                     "Regras obrigatórias:\n"
                     f"{REGRA_NOME_OBRIGATORIA}\n"
+                    f"{prof_padrao}"
                     "- Extraia automaticamente nome (apenas se real e explícito), data de nascimento, CPF, datas de acompanhamento/internação e resumo clínico diretamente dos dados enviados.\n"
-                    f"- Use a data {data_doc} na linha da cidade/data caso o texto não informe outra data de emissão.\n"
+                    f"- Use a cidade '{cidade_padrao}' e a data {data_doc} na linha de data caso o texto não informe outra.\n"
                     "- Use APENAS texto puro limpo (SEM Markdown, sem asteriscos **, hashtags # ou colchetes [COMPLETAR]), pronto para copiar e colar no Word ou prontuário.\n\n"
                     f"DADOS ENVIADOS PELO USUÁRIO:\n{dados_brutos}"
                 )
@@ -2130,6 +2584,7 @@ elif pagina == "📋 Documentos Administrativos":
                     f"{regra_form}\n\n"
                     "Regras obrigatórias:\n"
                     f"{REGRA_NOME_OBRIGATORIA}\n"
+                    f"{prof_padrao}"
                     "- Extraia automaticamente todos os dados de identificação, número da solicitação (se houver) e dados clínicos diretamente do bloco enviado.\n"
                     "- Quando alguma informação NÃO estiver presente nos dados enviados, deixe o campo totalmente EM BRANCO (vazio após os dois pontos). NUNCA escreva '[COMPLETAR]', 'NÃO INFORMADO' ou 'XXX'.\n"
                     f"- Use a data de emissão {data_doc} caso o texto não informe outra data.\n"
@@ -2139,19 +2594,25 @@ elif pagina == "📋 Documentos Administrativos":
             anexos = (
                 ([(modelo_nome, modelo_bytes)] if (modelo_nome and modelo_bytes and not eh_texto_corrido) else [])
                 + [(f.name, f.getvalue()) for f in anexos_doc or []]
+                + anexos_audio
             )
             with st.spinner("Extraindo dados e gerando documento..."):
                 try:
                     texto = chamar_ia(api_key, prompt, anexos, temperature=0.1)
                     st.session_state["out_doc_adm"] = texto
                     st.session_state["arq_doc_adm"] = None
+                    registrar_historico("Documentos", tipo_doc, texto)
                     if not eh_texto_corrido and modelo_nome and modelo_bytes:
                         dados_id_vazio = {"DATA": data_doc}
                         if modelo_nome.lower().endswith(".docx"):
-                            st.session_state["arq_doc_adm"] = preencher_docx_modelo(modelo_bytes, texto, dados_id_vazio, api_key)
+                            st.session_state["arq_doc_adm"] = preencher_docx_modelo(
+                                modelo_bytes, texto, dados_id_vazio, api_key, cidade_uf=prefs["cidade_uf"]
+                            )
                             st.session_state["arq_doc_adm_nome"] = f"PREENCHIDO_{modelo_nome}"
                         elif modelo_nome.lower().endswith(".pdf"):
-                            pdf_full, _ = preencher_pdf_original(modelo_nome, modelo_bytes, texto, dados_id_vazio, api_key)
+                            pdf_full, _ = preencher_pdf_original(
+                                modelo_nome, modelo_bytes, texto, dados_id_vazio, api_key, cidade_uf=prefs["cidade_uf"]
+                            )
                             st.session_state["arq_doc_adm"] = pdf_full
                             st.session_state["arq_doc_adm_nome"] = f"PREENCHIDO_{modelo_nome}"
                 except Exception as e:
@@ -2169,25 +2630,38 @@ elif pagina == "📋 Documentos Administrativos":
             use_container_width=True,
         )
 
-    renderizar_saida_editavel("out_doc_adm", tipo_doc, "documento_administrativo")
+    renderizar_saida_editavel("out_doc_adm", tipo_doc, "documento_administrativo", api_key=api_key)
 
 
 # ---------------------------------------------------------------------------
 # MÓDULO 4: RECEITUÁRIOS
 # ---------------------------------------------------------------------------
 elif pagina == "💊 Receituários":
+    consumir_prefill("_prefill_rec_meds", "inp_rec_meds")
+
     cabecalho_modulo(
         "💊",
-        "Gerador de Receituários",
-        "Emita receituários simples (.docx editável) ou controle especial (PDF multipágina automático com numeração reiniciada por folha).",
+        "Gerador Inteligente de Receituários",
+        "Emita receituários simples (.docx editável) ou controle especial (PDF multipágina automático), com kits rápidos e auditoria de interações.",
+        badge="FOR.GAS.055 • FOR.GAS.795",
     )
 
     with st.container(border=True):
-        tipo_rec = st.radio(
-            "Tipo de receituário:",
-            ["Receituário Simples (FOR.GAS.055)", "Receituário Controle Especial (FOR.GAS.795)"],
-            horizontal=True,
-        )
+        col_r1, col_r2 = st.columns([2.2, 1.4])
+        with col_r1:
+            tipo_rec = st.radio(
+                "Tipo de receituário:",
+                ["Receituário Simples (FOR.GAS.055)", "Receituário Controle Especial (FOR.GAS.795)"],
+                horizontal=True,
+            )
+        with col_r2:
+            st.markdown("<div style='height: 1.5rem;'></div>", unsafe_allow_html=True)
+            checar_interacoes = st.checkbox(
+                "🛡️ Auditar interações medicamentosas",
+                value=True,
+                help="Exibe alertas clínicos em painel separado sem alterar o documento impresso.",
+            )
+
         modelo_nome, modelo_bytes = buscar_modelo_automatico(tipo_rec, ["docx", "pdf"])
         if modelo_nome:
             st.caption(f"📄 Modelo oficial vinculado: **{modelo_nome}**")
@@ -2203,26 +2677,45 @@ elif pagina == "💊 Receituários":
             data_rec = st.date_input("Data:", value=date.today(), format="DD/MM/YYYY", key="rec_data").strftime("%d/%m/%Y")
 
         if "795" in tipo_rec:
+            presc_default = ""
+            if prefs.get("nome_profissional"):
+                presc_default = f"{prefs['nome_profissional']} - {prefs.get('crm_matricula', '')}".strip(" -")
             ce1, ce2 = st.columns(2)
             with ce1:
                 endereco_pac = st.text_input("Endereço do paciente:", placeholder="Rua, nº, bairro, cidade")
             with ce2:
-                prescritor = st.text_input("Nome completo e CRM do prescritor:", placeholder="Dr(a). Nome - CRM/MA 0000")
+                prescritor = st.text_input("Nome completo e CRM do prescritor:", value=presc_default, placeholder="Dr(a). Nome - CRM/MA 0000")
         else:
             endereco_pac = ""
             prescritor = ""
 
+    # Kits rápidos personalizáveis
+    kits = prefs.get("kits_receita", {})
+    if kits:
+        with st.expander("⚡ Kits rápidos de prescrição (1 clique — edite em ⚙️ Personalização)", expanded=False):
+            cols_k = st.columns(min(len(kits), 4))
+            for idx_k, (nome_kit, texto_kit) in enumerate(kits.items()):
+                with cols_k[idx_k % 4]:
+                    if st.button(f"+ {nome_kit}", key=f"kit_btn_{idx_k}", use_container_width=True):
+                        atual = st.session_state.get("inp_rec_meds", "").strip()
+                        novo = f"{atual}\n{texto_kit}".strip() if atual else texto_kit
+                        st.session_state["_prefill_rec_meds"] = novo
+                        st.rerun()
+
     with st.container(border=True):
         rascunho_meds = st.text_area(
-            "Medicamentos (digite livremente ou cole da prescrição/evolução):",
+            "Medicamentos (digite livremente, use um kit rápido ou cole da evolução/conduta):",
+            key="inp_rec_meds",
             height=180,
             placeholder="Ex.: Diosmin 1000mg 1 cp/dia; Ureia 10% creme passar 1 a 2x/dia",
         )
-        gerar_rec = st.button("Gerar Receituário", type="primary", use_container_width=True)
+        audio_rec = bloco_entrada_audio("receita")
+        gerar_rec = st.button("✨ Gerar Receituário", type="primary", use_container_width=True)
 
     if gerar_rec:
-        if not rascunho_meds.strip():
-            st.warning("Informe pelo menos um medicamento para gerar o receituário.")
+        anexos_audio = extrair_anexo_audio(audio_rec)
+        if not rascunho_meds.strip() and not anexos_audio:
+            st.warning("Informe pelo menos um medicamento ou dite por áudio para gerar o receituário.")
         else:
             nome_limpo_input = _sanitizar_nome_paciente(nome_pac).upper()
             dados_id = {
@@ -2239,7 +2732,8 @@ elif pagina == "💊 Receituários":
                 f"{ESPECIFICACOES_HUUFMA[tipo_rec]}\n\n"
                 "Regras adicionais:\n"
                 f"{REGRA_NOME_OBRIGATORIA}\n"
-                "- Se algum dado do paciente (como nome real explícito, data de nascimento ou endereço) vier dentro do texto de medicamentos, extraia-o automaticamente.\n"
+                "- Se o usuário colou uma evolução inteira ou áudio ditado, extraia APENAS os medicamentos prescritos/mantidos para o paciente.\n"
+                "- Se algum dado do paciente (como nome real explícito, data de nascimento ou endereço) vier dentro do texto, extraia-o automaticamente.\n"
                 "- Deixe em branco os campos cadastrais que não foram informados.\n"
                 "- NUNCA escreva '[CONFIRMAR]', '[A CONFIRMAR]' ou qualquer texto entre colchetes: sempre defina a quantidade comercial padrão adequada para cada medicação quando não informada.\n"
                 "- NÃO inclua explicações clínicas ou observações fora do formato pedido.\n"
@@ -2247,24 +2741,48 @@ elif pagina == "💊 Receituários":
                 f"DADOS CADASTRAIS:\n{json.dumps(dados_id, ensure_ascii=False)}\n\n"
                 f"MEDICAMENTOS / PRESCRIÇÃO:\n{rascunho_meds}"
             )
-            anexos = [(modelo_nome, modelo_bytes)] if (modelo_nome and modelo_bytes) else []
+            anexos = ([(modelo_nome, modelo_bytes)] if (modelo_nome and modelo_bytes) else []) + anexos_audio
             with st.spinner("Formatando e preenchendo receituário..."):
                 try:
                     texto = chamar_ia(api_key, prompt, anexos, temperature=0.1)
                     st.session_state["out_receita"] = texto
                     st.session_state["arq_receita"] = None
                     st.session_state["arq_receita_paginas"] = []
+                    registrar_historico("Receituários", tipo_rec, texto)
                     if modelo_nome and modelo_bytes and modelo_nome.lower().endswith(".docx"):
-                        docx_out = preencher_docx_modelo(modelo_bytes, texto, dados_id, api_key)
+                        docx_out = preencher_docx_modelo(
+                            modelo_bytes, texto, dados_id, api_key, cidade_uf=prefs["cidade_uf"]
+                        )
                         st.session_state["arq_receita"] = docx_out
                         st.session_state["arq_receita_nome"] = f"PREENCHIDO_{modelo_nome}"
                     elif modelo_nome and modelo_bytes and modelo_nome.lower().endswith(".pdf"):
-                        pdf_full, pdf_pags = preencher_pdf_original(modelo_nome, modelo_bytes, texto, dados_id, api_key)
+                        pdf_full, pdf_pags = preencher_pdf_original(
+                            modelo_nome, modelo_bytes, texto, dados_id, api_key, cidade_uf=prefs["cidade_uf"]
+                        )
                         st.session_state["arq_receita"] = pdf_full
                         st.session_state["arq_receita_paginas"] = pdf_pags
                         st.session_state["arq_receita_nome"] = f"PREENCHIDO_{modelo_nome}"
+
+                    if checar_interacoes:
+                        prompt_seg = (
+                            "Faça uma checagem rápida de segurança farmacológica para a prescrição abaixo (para uso exclusivo do prescritor):\n"
+                            "- Aponte apenas interações medicamentosas clinicamente relevantes, duplicidade de classe, risco de sangramento/QT ou alertas de dose.\n"
+                            "- Se não houver interações relevantes, responda em 1 linha: 'Nenhuma interação maior ou duplicidade identificada.'\n"
+                            "- Seja direto (máximo 5 tópicos curtos).\n\n"
+                            f"PRESCRIÇÃO:\n{texto}"
+                        )
+                        st.session_state["alerta_receita"] = chamar_ia(api_key, prompt_seg, temperature=0.1)
+                    else:
+                        st.session_state.pop("alerta_receita", None)
                 except Exception as e:
                     st.error(f"Erro: {e}")
+
+    if st.session_state.get("alerta_receita"):
+        msg_seg = st.session_state["alerta_receita"]
+        if "nenhuma interação" in msg_seg.lower():
+            st.info(f"🛡️ **Checagem farmacológica:** {msg_seg}")
+        else:
+            st.warning(f"🛡️ **Alertas farmacológicos (não impressos na receita):**\n\n{msg_seg}")
 
     if st.session_state.get("arq_receita"):
         nome_arq = st.session_state["arq_receita_nome"]
@@ -2301,7 +2819,7 @@ elif pagina == "💊 Receituários":
                 use_container_width=True,
             )
 
-    renderizar_saida_editavel("out_receita", tipo_rec, "receituario_huufma")
+    renderizar_saida_editavel("out_receita", tipo_rec, "receituario_huufma", api_key=api_key)
 
 
 # ---------------------------------------------------------------------------
@@ -2311,7 +2829,8 @@ elif pagina == "🗓️ Consultas Ambulatoriais":
     cabecalho_modulo(
         "🗓️",
         "Evolução de Consulta Ambulatorial (AGHU)",
-        "Reorganize anotações soltas (mesmo fora de ordem) no padrão estruturado de consulta clínica ou cirúrgica.",
+        "Reorganize anotações soltas ou áudio ditado (mesmo fora de ordem) no padrão estruturado de consulta clínica ou cirúrgica.",
+        badge="Reorganização Automática",
     )
 
     with st.container(border=True):
@@ -2325,6 +2844,7 @@ elif pagina == "🗓️ Consultas Ambulatoriais":
         with col_c2:
             especialidade = st.text_input(
                 "Ambulatório / Especialidade (opcional):",
+                value=prefs.get("especialidade_padrao", ""),
                 placeholder="Ex.: Cardiologia, Cirurgia Vascular...",
             )
         with col_c3:
@@ -2343,28 +2863,30 @@ elif pagina == "🗓️ Consultas Ambulatoriais":
             height=220,
             placeholder="Cole aqui queixas, HDA, exame físico, exames e condutas — o sistema coloca cada dado na seção correta...",
         )
+        audio_cons = bloco_entrada_audio("consulta")
         anexos_cons = st.file_uploader(
             "Anexar exames ou evolução anterior (opcional):",
-            type=["pdf", "png", "jpg", "jpeg", "txt"],
+            type=["pdf", "png", "jpg", "jpeg", "txt", "wav", "mp3", "m4a"],
             accept_multiple_files=True,
             key="up_cons",
         )
-        gerar_cons = st.button("Estruturar Consulta para o AGHU", type="primary", use_container_width=True)
+        gerar_cons = st.button("✨ Estruturar Consulta para o AGHU", type="primary", use_container_width=True)
 
     if gerar_cons:
-        if not anotacoes.strip() and not anexos_cons:
-            st.warning("Cole as anotações da consulta ou anexe um arquivo.")
+        anexos_audio = extrair_anexo_audio(audio_cons)
+        if not anotacoes.strip() and not anexos_cons and not anexos_audio:
+            st.warning("Cole as anotações da consulta, grave um áudio ou anexe um arquivo.")
         else:
+            prefs_prompt = construir_preferencias_prompt(incluir_assinatura=True)
+            precep_txt = (
+                f"- Se a equipe/preceptoria não estiver explícita no texto, preencha 'EQUIPE / PRECEPTORIA: {prefs['preceptoria_padrao']}'.\n"
+                if prefs.get("preceptoria_padrao")
+                else ""
+            )
             if carater_consulta == "Clínica":
-                instrucao_modelo = (
-                    "Use OBRIGATORIAMENTE a estrutura e ordem exata de CONSULTA CLÍNICA abaixo:\n\n"
-                    f"{MODELO_CONSULTA_CM}"
-                )
+                instrucao_modelo = f"Use OBRIGATORIAMENTE a estrutura e ordem exata de CONSULTA CLÍNICA abaixo:\n\n{MODELO_CONSULTA_CM}"
             elif carater_consulta == "Cirúrgica":
-                instrucao_modelo = (
-                    "Use OBRIGATORIAMENTE a estrutura e ordem exata de CONSULTA CIRÚRGICA abaixo:\n\n"
-                    f"{MODELO_CONSULTA_CC}"
-                )
+                instrucao_modelo = f"Use OBRIGATORIAMENTE a estrutura e ordem exata de CONSULTA CIRÚRGICA abaixo:\n\n{MODELO_CONSULTA_CC}"
             else:
                 instrucao_modelo = (
                     "Avalie primeiro se o caso/especialidade tem caráter CLÍNICO ou CIRÚRGICO "
@@ -2376,12 +2898,13 @@ elif pagina == "🗓️ Consultas Ambulatoriais":
                 )
 
             prompt = (
-                "Você é um assistente médico do HU-UFMA. As anotações enviadas podem estar TOTALMENTE FORA DE ORDEM (ex.: exame físico antes da HDA, conduta no meio do texto, medicamentos misturados). "
+                "Você é um assistente médico do HU-UFMA. As anotações enviadas (ou áudio ditado) podem estar TOTALMENTE FORA DE ORDEM. "
                 "Sua tarefa é CLASSIFICAR cada informação e RECONSTRUIR a evolução da consulta na ESTRUTURA E ORDEM EXATA do modelo abaixo.\n"
                 f"Especialidade informada: {especialidade or 'identificar pelo texto'} | Data padrão se não constar no texto: {data_consulta}.\n\n"
                 f"{instrucao_modelo}\n\n"
                 "Regras obrigatórias de distribuição e formatação:\n"
                 f"{REGRA_NOME_OBRIGATORIA}\n"
+                f"{precep_txt}"
                 "1. ORDEM FIXA DAS SEÇÕES: Siga exatamente a sequência de cabeçalhos do modelo escolhido. Nunca troque a ordem das seções.\n"
                 "2. SEPARE QUEIXA PRINCIPAL DE HDA: Em '# QP / MOTIVO DA CONSULTA:', coloque APENAS o motivo resumido do atendimento (1 frase curta). Em '# HDA:', redija OBRIGATORIAMENTE o relato cronológico completo da história da doença atual (início do quadro, procedimentos/tratamentos anteriores relacionados e evolução dos sintomas atuais), reunindo todas as frases de história mesmo que tenham vindo espalhadas no texto.\n"
                 "3. SEPARE MEDICAÇÕES PRÉVIAS DE CONDUTA NOVA: Em '# MEDICACOES DE USO CONTINUO...', liste APENAS o que o paciente já usava antes da consulta. As prescrições novas, ajustes de dose e exames solicitados hoje vão em '# CONDUTA SOB ORIENTACAO DE STAFFS:' (numerados 1., 2., 3...).\n"
@@ -2389,27 +2912,154 @@ elif pagina == "🗓️ Consultas Ambulatoriais":
                 "5. CABEÇALHO LIMPO: NÃO inclua prontuário, leito, cartão SUS ou nome no topo da consulta: comece diretamente pela linha '# AMBULATORIO DE ...' seguida de 'EQUIPE / PRECEPTORIA:' e '# ID:'.\n"
                 "6. SEM CID E SEM COLCHETES: NUNCA coloque códigos CID-10. NUNCA escreva '[COMPLETAR]', '[SEXO]' ou placeholders entre colchetes: quando uma informação não tiver sido fornecida, deixe APENAS um espaço em branco limpo após os dois pontos e não invente achados clínicos.\n"
                 "7. EXAMES E BLOCOS CONDICIONAIS: Ordene exames do mais antigo para o mais recente, omita subseções de exames vazias (como '>>> LABORATORIAIS:' se não houver exames laboratoriais) e omita o bloco de risco cirúrgico se não for consulta pré-operatória.\n"
-                "8. TEXTO PURO: Mantenha exatamente os marcadores '#' e '>>>' (SEM Markdown ** ou tabelas) e NUNCA escreva '--- FIM ---'.\n\n"
+                "8. TEXTO PURO: Mantenha exatamente os marcadores '#' e '>>>' (SEM Markdown ** ou tabelas) e NUNCA escreva '--- FIM ---'.\n"
+                f"{prefs_prompt}\n\n"
                 f"ANOTAÇÕES DA CONSULTA (REORGANIZAR NA ORDEM DO MODELO):\n{anotacoes}"
             )
-            arquivos = [(f.name, f.getvalue()) for f in anexos_cons or []]
+            arquivos = [(f.name, f.getvalue()) for f in anexos_cons or []] + anexos_audio
             with st.spinner("Reorganizando e estruturando consulta..."):
                 try:
-                    st.session_state["out_aghu"] = chamar_ia(api_key, prompt, arquivos, temperature=0.1)
+                    out_cons = chamar_ia(api_key, prompt, arquivos, temperature=0.1)
+                    st.session_state["out_aghu"] = out_cons
+                    registrar_historico("Consultas", f"Consulta • {especialidade or 'Ambulatorial'}", out_cons)
                 except Exception as e:
                     st.error(f"Erro: {e}")
 
-    renderizar_saida_editavel("out_aghu", f"Consulta - {especialidade}", "consulta_aghu")
+    renderizar_saida_editavel(
+        "out_aghu",
+        f"Consulta - {especialidade}",
+        "consulta_aghu",
+        api_key=api_key,
+        habilitar_atalhos_clinicos=True,
+    )
 
 
 # ---------------------------------------------------------------------------
-# MÓDULO 6: ACERVO DE MODELOS
+# MÓDULO 6: COPILOTO CLÍNICO IA (NOVO)
+# ---------------------------------------------------------------------------
+elif pagina == "🧠 Copiloto Clínico IA":
+    consumir_prefill("_prefill_copiloto", "inp_copiloto")
+
+    cabecalho_modulo(
+        "🧠",
+        "Copiloto Clínico IA",
+        "Auditoria de segurança clínica, passagem de plantão (SBAR), sumário de alta, escores automáticos, pedidos de parecer e orientações ao paciente.",
+        badge="Apoio à Decisão & Produtividade",
+    )
+
+    ferramentas_copiloto = {
+        "🔍 Auditoria Clínica & Checagem de Segurança": (
+            "Faça uma auditoria clínica rigorosa e estruturada do caso enviado (para revisão interna com os staffs):\n"
+            "1. SINAIS DE ALERTA / RED FLAGS: achados vitais, clínicos ou laboratoriais críticos que merecem atenção imediata.\n"
+            "2. REVISÃO DE PRESCRIÇÃO E SEGURANÇA: interações relevantes, necessidade de ajuste de dose por função renal/hepática, duração de antimicrobianos.\n"
+            "3. PROFILAXIAS E CHECKLIST DE ENFERMARIA: avaliar TEV, úlcera de estresse, controle glicêmico, retirada precoce de dispositivos/sondas.\n"
+            "4. DIAGNÓSTICOS DIFERENCIAIS E SUGESTÕES DE CONDUTA/PENDÊNCIAS: pontos relevantes a discutir na visita.\n"
+            "Seja direto, objetivo e baseado em evidências (sem inventar dados ausentes)."
+        ),
+        "🔄 Passagem de Plantão (SBAR)": (
+            "Transforme o caso enviado em uma passagem de plantão ultra-objetiva no formato SBAR pronta para leitura rápida:\n"
+            "- SITUAÇÃO (quem é, DIH/DPO, motivo da internação e status atual)\n"
+            "- BACKGROUND (comorbidades-chave, alergias, antibióticos/dispositivos e eventos marcantes)\n"
+            "- AVALIAÇÃO (estabilidade atual, controles relevantes e últimos exames alterados)\n"
+            "- RECOMENDAÇÕES / PENDÊNCIAS DO PLANTÃO (o que vigiar, exames a checar e condutas se piorar)\n"
+            "Texto puro limpo e compacto."
+        ),
+        "🏥 Sumário de Alta Hospitalar": (
+            "Redija um SUMÁRIO DE ALTA HOSPITALAR completo em texto puro pronto para o AGHU contendo:\n"
+            "# RESUMO DA INTERNAÇÃO (período, motivo da admissão, evolução resumida e procedimentos realizados)\n"
+            "# DIAGNÓSTICOS DE ALTA\n"
+            "# PRINCIPAIS EXAMES COMPLEMENTARES\n"
+            "# MEDICAÇÕES DE ALTA E AJUSTES REALIZADOS\n"
+            "# PENDÊNCIAS E RETORNO AMBULATORIAL\n"
+            "# ORIENTAÇÕES E SINAIS DE ALARME PARA RETORNO À EMERGÊNCIA\n"
+            "Não invente datas ou dados ausentes (deixe espaço em branco limpo)."
+        ),
+        "🧮 Calculadoras & Escores Automáticos": (
+            "Analise o caso clínico abaixo, identifique TODOS os escores clínicos relevantes para o cenário "
+            "(ex.: CHA2DS2-VASc, HAS-BLED, Wells TEP/TVP, CURB-65, Child-Pugh, MELD, RCRI/Lee, CKD-EPI, GRACE, TIMI, NEWS2, Glasgow, qSOFA, SOFA, Framingham etc.) "
+            "e calcule cada um passo a passo usando APENAS os dados fornecidos:\n"
+            "- Mostre os critérios pontuados e a pontuação total.\n"
+            "- Informe a estratificação de risco e implicação prática.\n"
+            "- Se faltar alguma variável para fechar um escore importante, indique claramente qual dado falta."
+        ),
+        "📨 Pedido de Parecer / Justificativa": (
+            "Redija um PEDIDO DE PARECER médico conciso, formal e completo pronto para colar no AGHU (ou justificativa de antimicrobiano/vaga de UTI conforme o texto enviado):\n"
+            "- Saudação objetiva à especialidade solicitada.\n"
+            "- Resumo do caso (idade, DIH/DPO, diagnóstico principal, comorbidades, exames essenciais e tratamentos em curso).\n"
+            "- Pergunta clínica clara e motivo exato da solicitação.\n"
+            "Texto puro limpo, sem Markdown."
+        ),
+        "🗣️ Orientações de Alta para o Paciente (Linguagem Simples)": (
+            "Escreva uma folha de ORIENTAÇÕES DE ALTA em português simples, acolhedor e fácil de entender para o paciente e familiares:\n"
+            "- Explicação clara do problema de saúde (sem jargões).\n"
+            "- Como organizar os remédios e cuidados em casa (dieta, curativos, atividade física).\n"
+            "- Sinais de alarme (quando procurar pronto-socorro imediatamente).\n"
+            "- Próximos passos / retornos.\n"
+            "Texto puro limpo, pronto para imprimir ou enviar."
+        ),
+    }
+
+    with st.container(border=True):
+        modo_copiloto = st.radio(
+            "Escolha a inteligência que deseja aplicar:",
+            list(ferramentas_copiloto.keys()),
+            horizontal=True,
+        )
+        dados_copiloto = st.text_area(
+            "Cole a evolução, exames, prescrição ou descreva o caso:",
+            key="inp_copiloto",
+            height=220,
+            placeholder="Cole aqui uma evolução do AGHU, lista de exames, dúvidas de conduta ou peça um parecer específico...",
+        )
+        pedido_extra_cop = st.text_input(
+            "Direcionamento extra (opcional):",
+            placeholder="Ex.: Parecer para Nefrologia sobre início de diálise / Calcular risco cirúrgico RCRI / Focar em profilaxia de TEV...",
+        )
+        audio_cop = bloco_entrada_audio("copiloto")
+        anexos_cop = st.file_uploader(
+            "Anexar exames, evoluções ou prints (opcional):",
+            type=["pdf", "png", "jpg", "jpeg", "txt", "wav", "mp3", "m4a"],
+            accept_multiple_files=True,
+            key="up_cop",
+        )
+        rodar_cop = st.button("🚀 Executar Análise Inteligente", type="primary", use_container_width=True)
+
+    if rodar_cop:
+        anexos_audio = extrair_anexo_audio(audio_cop)
+        if not dados_copiloto.strip() and not anexos_cop and not anexos_audio:
+            st.warning("Cole os dados do caso, grave um áudio ou anexe um arquivo.")
+        else:
+            extra_txt = f"\nDIRECIONAMENTO ESPECÍFICO DO USUÁRIO: {pedido_extra_cop.strip()}\n" if pedido_extra_cop.strip() else ""
+            prefs_prompt = construir_preferencias_prompt(incluir_assinatura=False)
+            prompt_cop = (
+                f"Você é o Copiloto Clínico IA do HU-UFMA atuando no modo: {modo_copiloto}.\n\n"
+                f"{ferramentas_copiloto[modo_copiloto]}\n"
+                f"{extra_txt}\n"
+                f"{REGRA_NOME_OBRIGATORIA}\n"
+                f"{prefs_prompt}\n\n"
+                f"DADOS DO CASO:\n{dados_copiloto}"
+            )
+            arquivos = [(f.name, f.getvalue()) for f in anexos_cop or []] + anexos_audio
+            with st.spinner("Processando análise clínica..."):
+                try:
+                    out_cop = chamar_ia(api_key, prompt_cop, arquivos, temperature=0.15)
+                    st.session_state["out_copiloto"] = out_cop
+                    registrar_historico("Copiloto IA", modo_copiloto, out_cop)
+                except Exception as e:
+                    st.error(f"Erro: {e}")
+
+    renderizar_saida_editavel("out_copiloto", modo_copiloto, "copiloto_huufma", api_key=api_key)
+
+
+# ---------------------------------------------------------------------------
+# MÓDULO 7: ACERVO DE MODELOS
 # ---------------------------------------------------------------------------
 elif pagina == "📂 Acervo de Modelos":
     cabecalho_modulo(
         "📂",
         "Acervo de Modelos do HU-UFMA",
         "Gerencie os arquivos oficiais (.pdf, .docx, .txt) utilizados automaticamente pelo assistente.",
+        badge="Pasta modelos/",
     )
 
     with st.container(border=True):
@@ -2434,7 +3084,10 @@ elif pagina == "📂 Acervo de Modelos":
             with st.container(border=True):
                 c1, c2, c3 = st.columns([5.2, 1.8, 0.8])
                 with c1:
-                    st.markdown(f"{icone_ext} **{arq.name}**  \n<span style='font-size:0.8rem;opacity:0.7;'>{ext.lstrip('.').upper()} • {tamanho_kb:.1f} KB</span>", unsafe_allow_html=True)
+                    st.markdown(
+                        f"{icone_ext} **{arq.name}**  \n<span style='font-size:0.8rem;opacity:0.7;'>{ext.lstrip('.').upper()} • {tamanho_kb:.1f} KB</span>",
+                        unsafe_allow_html=True,
+                    )
                 with c2:
                     st.download_button(
                         "⬇️ Baixar",
@@ -2447,3 +3100,186 @@ elif pagina == "📂 Acervo de Modelos":
                     if st.button("🗑️", key=f"del_{arq.name}", use_container_width=True, help="Remover arquivo"):
                         arq.unlink()
                         st.rerun()
+
+
+# ---------------------------------------------------------------------------
+# MÓDULO 8: PERSONALIZAÇÃO DO USUÁRIO (NOVO)
+# ---------------------------------------------------------------------------
+elif pagina == "⚙️ Personalização":
+    cabecalho_modulo(
+        "⚙️",
+        "Personalização & Perfil do Usuário",
+        "Customize aparência, comportamento da IA, dados padrão de preenchimento e kits rápidos de prescrição.",
+        badge="Configuração Individual",
+    )
+
+    tab_p1, tab_p2, tab_p3, tab_p4 = st.tabs([
+        "🎨 Aparência & Perfil",
+        "🤖 Comportamento da IA",
+        "⚡ Kits de Prescrição",
+        "💾 Backup do Perfil (.JSON)",
+    ])
+
+    with tab_p1:
+        with st.container(border=True):
+            st.markdown("#### 🎨 Visual do Sistema")
+            cp1, cp2 = st.columns(2)
+            with cp1:
+                nova_paleta = st.selectbox(
+                    "Paleta de cores:",
+                    list(PALETAS.keys()),
+                    index=list(PALETAS.keys()).index(prefs["paleta"]) if prefs["paleta"] in PALETAS else 0,
+                )
+            with cp2:
+                nova_densidade = st.radio(
+                    "Densidade da tela:",
+                    ["Confortável", "Compacta"],
+                    index=0 if prefs["densidade"] == "Confortável" else 1,
+                    horizontal=True,
+                )
+
+            st.divider()
+            st.markdown("#### 👨‍⚕️ Dados Padrão de Preenchimento")
+            st.caption("Preenchidos automaticamente em consultas, receituários, atestados e documentos administrativos quando não informados no texto.")
+            pf1, pf2 = st.columns(2)
+            with pf1:
+                novo_nome_prof = st.text_input("Seu nome / identificação:", value=prefs["nome_profissional"], placeholder="Ex.: Int. Rodrigo Carvalho / Dr(a). Nome")
+                nova_precep = st.text_input("Equipe / Preceptoria padrão:", value=prefs["preceptoria_padrao"], placeholder="Ex.: Equipe Cardiologia - Dr(a). ...")
+                nova_espec = st.text_input("Especialidade padrão (Consultas):", value=prefs["especialidade_padrao"], placeholder="Ex.: Cardiologia, Clínica Médica...")
+            with pf2:
+                novo_crm = st.text_input("CRM ou Matrícula:", value=prefs["crm_matricula"], placeholder="Ex.: CRM/MA 00000 ou Int. UFMA")
+                nova_enf = st.selectbox(
+                    "Enfermaria padrão:",
+                    ["Clínica Médica", "Clínica Cirúrgica"],
+                    index=0 if prefs["enfermaria_padrao"] == "Clínica Médica" else 1,
+                )
+                nova_cidade = st.text_input("Cidade/UF padrão (Receitas/Atestados):", value=prefs["cidade_uf"], placeholder="SÃO LUÍS/MA")
+
+            nova_assinatura = st.text_input(
+                "Assinatura automática ao final das evoluções/consultas (deixe vazio para não usar):",
+                value=prefs["assinatura_final"],
+                placeholder="Ex.: Int. Rodrigo Carvalho - 11º Período UFMA",
+            )
+
+            if st.button("💾 Salvar Aparência e Perfil", type="primary", use_container_width=True):
+                prefs.update({
+                    "paleta": nova_paleta,
+                    "densidade": nova_densidade,
+                    "nome_profissional": novo_nome_prof.strip(),
+                    "crm_matricula": novo_crm.strip(),
+                    "preceptoria_padrao": nova_precep.strip(),
+                    "enfermaria_padrao": nova_enf,
+                    "especialidade_padrao": nova_espec.strip(),
+                    "cidade_uf": nova_cidade.strip() or "SÃO LUÍS/MA",
+                    "assinatura_final": nova_assinatura.strip(),
+                })
+                st.success("Perfil e aparência atualizados!")
+                st.rerun()
+
+    with tab_p2:
+        with st.container(border=True):
+            st.markdown("#### 🤖 Estilo e Inteligência das Respostas")
+            ci1, ci2 = st.columns(2)
+            with ci1:
+                novo_estilo = st.radio(
+                    "Nível de detalhamento do texto:",
+                    ["Ultra-conciso", "Equilibrado", "Detalhado"],
+                    index=["Ultra-conciso", "Equilibrado", "Detalhado"].index(prefs["estilo_detalhe"]),
+                    horizontal=True,
+                )
+            with ci2:
+                nova_caixa_alta = st.checkbox(
+                    "Forçar CAIXA ALTA nas evoluções e consultas (estilo AGHU clássico)",
+                    value=prefs["caixa_alta"],
+                )
+
+            novas_regras = st.text_area(
+                "Instruções pessoais permanentes para a IA (opcional):",
+                value=prefs["regras_extras"],
+                height=130,
+                placeholder="Ex.: Sempre incluir profilaxia de TEV e úlcera de estresse na conduta quando pertinente; usar abreviações clássicas da Cardiologia; detalhar balanço hídrico em mL.",
+            )
+
+            with st.expander("🔧 Opções avançadas do modelo Gemini", expanded=False):
+                novo_modelo = st.text_input(
+                    "ID do modelo Gemini:",
+                    value=prefs["modelo_ia"],
+                    help="Mantenha 'gemini-3.5-flash-lite' para máxima velocidade e maior cota gratuita.",
+                )
+
+            if st.button("💾 Salvar Preferências da IA", type="primary", use_container_width=True):
+                prefs.update({
+                    "estilo_detalhe": novo_estilo,
+                    "caixa_alta": nova_caixa_alta,
+                    "regras_extras": novas_regras.strip(),
+                    "modelo_ia": novo_modelo.strip() or MODELO_IA_PADRAO,
+                })
+                st.success("Preferências da IA salvas!")
+                st.rerun()
+
+    with tab_p3:
+        with st.container(border=True):
+            st.markdown("#### ⚡ Seus Kits Rápidos de Receituário")
+            st.caption("Estes botões aparecem no módulo 💊 Receituários para preencher prescrições frequentes em 1 clique.")
+
+            nome_novo_kit = st.text_input("Nome do novo kit:", placeholder="Ex.: Alta Pós-IAM, Erradicação H. pylori, Dor Neuropática...")
+            texto_novo_kit = st.text_area(
+                "Medicamentos do kit:",
+                height=110,
+                placeholder="Ex.: Amoxicilina 500mg - tomar 2 cp de 12/12h por 14 dias...",
+            )
+            if st.button("➕ Adicionar / Atualizar Kit", type="primary", use_container_width=True):
+                if nome_novo_kit.strip() and texto_novo_kit.strip():
+                    prefs["kits_receita"][nome_novo_kit.strip()] = texto_novo_kit.strip()
+                    st.success(f"Kit '{nome_novo_kit.strip()}' salvo!")
+                    st.rerun()
+                else:
+                    st.warning("Informe o nome e os medicamentos do kit.")
+
+            st.divider()
+            for k_nome, k_txt in list(prefs["kits_receita"].items()):
+                with st.container(border=True):
+                    ck1, ck2 = st.columns([5, 1])
+                    with ck1:
+                        st.markdown(f"**⚡ {k_nome}**")
+                        st.caption(k_txt.replace("\n", "  \n"))
+                    with ck2:
+                        if st.button("🗑️", key=f"del_kit_{k_nome}", use_container_width=True):
+                            del prefs["kits_receita"][k_nome]
+                            st.rerun()
+
+    with tab_p4:
+        with st.container(border=True):
+            st.markdown("#### 💾 Exportar ou Restaurar suas Customizações")
+            st.caption("Como cada navegador abre uma nova sessão na nuvem, você pode baixar seu arquivo de perfil (`.json`) e carregar em 1 segundo no celular ou computador da enfermaria.")
+
+            cb1, cb2 = st.columns(2)
+            with cb1:
+                json_perfil = json.dumps(prefs, ensure_ascii=False, indent=2).encode("utf-8")
+                st.download_button(
+                    "⬇️ Baixar meu perfil (perfil_huufma.json)",
+                    data=json_perfil,
+                    file_name="perfil_huufma.json",
+                    mime="application/json",
+                    type="primary",
+                    use_container_width=True,
+                )
+            with cb2:
+                if st.button("🔄 Restaurar configurações padrão", use_container_width=True):
+                    st.session_state["prefs"] = copy.deepcopy(PREFS_PADRAO)
+                    st.success("Configurações restauradas para o padrão.")
+                    st.rerun()
+
+            st.divider()
+            up_perfil = st.file_uploader("Carregar perfil salvo (.json):", type=["json"])
+            if up_perfil is not None:
+                try:
+                    carregado = json.loads(up_perfil.getvalue().decode("utf-8"))
+                    if isinstance(carregado, dict):
+                        for k in PREFS_PADRAO:
+                            if k in carregado:
+                                prefs[k] = carregado[k]
+                        st.success("Perfil importado com sucesso! Todas as suas preferências e kits foram aplicados.")
+                        st.rerun()
+                except Exception as e:
+                    st.error(f"Arquivo JSON inválido: {e}")
