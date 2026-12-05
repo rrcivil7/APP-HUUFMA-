@@ -1115,8 +1115,8 @@ footer {{
     border-left: 5px solid var(--hu-accent);
     font-weight: 700;
 }}
-[data-testid="stSidebar"] [role="radiogroup"] label > div:first-of-type,
-[data-testid="stSidebar"] [data-baseweb="radio"] > div:first-of-type {{
+[data-testid="stSidebar"] [role="radiogroup"] label input[type="radio"],
+[data-testid="stSidebar"] [role="radiogroup"] label [role="radio"] {{
     display: none !important;
 }}
 /* Inputs, textareas e selectbox */
