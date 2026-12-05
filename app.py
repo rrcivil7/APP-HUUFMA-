@@ -2977,8 +2977,8 @@ if pagina == "🛏️ Meus Pacientes":
                                     extraido["prontuario"] = _only_digits(extraido["prontuario"])
                                     if extraido.get("exames_recentes"):
                                         linhas_ex = []
-                                    for ln in str(extraido["exames_recentes"]).splitlines():
-                                        ln_limpa = ln.strip().replace("|", "/").upper()
+                                        for ln in str(extraido["exames_recentes"]).splitlines():
+                                            ln_limpa = ln.strip().replace("|", "/").upper()
                                         if not ln_limpa:
                                             continue
                                         ln_limpa = re.sub(r"\s*/\s*", " / ", ln_limpa)
