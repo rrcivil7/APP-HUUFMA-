@@ -1115,8 +1115,8 @@ footer {{
     border-left: 5px solid var(--hu-accent);
     font-weight: 700;
 }}
-[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child:has(input),
-[data-testid="stSidebar"] [data-baseweb="radio"] > div:first-child {{
+[data-testid="stSidebar"] [role="radiogroup"] label > div:not(:last-child),
+[data-testid="stSidebar"] [role="radiogroup"] label input[type="radio"] {{
     display: none !important;
 }}
 /* Inputs, textareas e selectbox */
@@ -1142,20 +1142,38 @@ textarea:focus, input[type="text"]:focus {{
     border-color: var(--hu-accent) !important;
     box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22) !important;
 }}
-[data-baseweb="input"] button {{
+/* Campo de senha e olhinho perfeitamente integrados no claro e no escuro */
+[data-baseweb="input"],
+[data-baseweb="base-input"] {{
+    background-color: var(--hu-input) !important;
+}}
+[data-baseweb="input"] button,
+[data-baseweb="base-input"] button {{
     background-color: transparent !important;
+    border: none !important;
     color: var(--hu-text) !important;
 }}
-[data-baseweb="input"] button svg {{
+[data-baseweb="input"] button svg,
+[data-baseweb="base-input"] button svg {{
     fill: var(--hu-text) !important;
 }}
-[data-testid="stAlert"] {{
+/* Caixas de alerta (st.info, st.success, st.warning, st.error) legíveis no claro e no escuro */
+[data-testid="stAlert"],
+[data-testid="stAlert"] > div,
+[data-testid="stNotification"] {{
     background-color: {bg_step} !important;
     border: 1.5px solid var(--hu-border-strong) !important;
     border-left: 5px solid var(--hu-accent) !important;
     border-radius: 12px !important;
+    color: var(--hu-text) !important;
 }}
-[data-testid="stAlert"] * {{
+[data-testid="stAlert"] > div {{
+    border: none !important;
+}}
+[data-testid="stAlert"] p,
+[data-testid="stAlert"] strong,
+[data-testid="stAlert"] span,
+[data-testid="stAlert"] div {{
     color: var(--hu-text) !important;
 }}
 [data-testid="stExpander"] {{
