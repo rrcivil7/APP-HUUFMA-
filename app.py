@@ -2960,7 +2960,7 @@ if pagina == "🛏️ Meus Pacientes":
                         '  "enfermaria": "nome do setor/enfermaria (ex: Cardiologia, UTI Cardiológica, Clínica Médica, Clínica Cirúrgica, Neurologia, etc.)",\n'
                         '  "data_admissao": "AAAA-MM-DD se encontrada no texto ou vazio",\n'
                         '  "ultima_evolucao": "evolução clínica estruturada ou resumo organizado do caso",\n'
-                        '  "prescricao_vigente": "lista vertical com UMA medicação por linha usando \\n (ex: - Sinvastatina 40mg VO 1x/dia\\n- Omeprazol 40mg VO 12/12h\\n- Dipirona 2g IV 6/6h), sempre informando dose, via e posologia (e indicando se está suspensa)",\n'
+                        '  "prescricao_vigente": "lista vertical com UMA medicação por linha usando \\n, informando dose, via e posologia. Liste PRIMEIRO apenas as medicações EM USO ATUAL (ex: - Sinvastatina 40mg VO 1x/dia\\n- Omeprazol 40mg VO 12/12h). Se e SOMENTE SE houver medicações suspensas, pule uma linha e crie um bloco separado abaixo com o título SUSPENSAS: seguido das medicações suspensas uma abaixo da outra (ex: \\n\\nSUSPENSAS:\\n- Upadacitinibe 15mg VO 1x/dia (suspenso em DD/MM)\\n- Enoxaparina 0,5mL SC 12/12h)",\n'
                         '  "exames_recentes": "resumo vertical dos exames por data usando \\n (ex: LAB (04/12): Hb 9,2 | Leuco 8.400 | Cr 1,1)",\n'
                         '  "pendencias": "lista vertical em tópicos com UMA pendência por linha usando \\n (ex: - Checar resultado de hemoculturas\\n- Aguardar parecer da Urologia\\n- Solicitar AngioTC de tórax) ou vazio se não houver"\n'
                         '}\n'
