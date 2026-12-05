@@ -2960,9 +2960,9 @@ if pagina == "🛏️ Meus Pacientes":
                         '  "enfermaria": "nome do setor/enfermaria (ex: Cardiologia, UTI Cardiológica, Clínica Médica, Clínica Cirúrgica, Neurologia, etc.)",\n'
                         '  "data_admissao": "AAAA-MM-DD se encontrada no texto ou vazio",\n'
                         '  "ultima_evolucao": "evolução clínica estruturada ou resumo organizado do caso",\n'
-                        '  "prescricao_vigente": "lista de medicações em uso se houver",\n'
-                        '  "exames_recentes": "resumo compacto dos exames se houver",\n'
-                        '  "pendencias": "pendências clínicas se houver"\n'
+                        '  "prescricao_vigente": "lista vertical com UMA medicação por linha usando \\n (ex: - Sinvastatina 40mg VO 1x/dia\\n- Omeprazol 40mg VO 12/12h\\n- Dipirona 2g IV 6/6h), sempre informando dose, via e posologia (e indicando se está suspensa)",\n'
+                        '  "exames_recentes": "resumo vertical dos exames por data usando \\n (ex: LAB (04/12): Hb 9,2 | Leuco 8.400 | Cr 1,1)",\n'
+                        '  "pendencias": "lista vertical em tópicos com UMA pendência por linha usando \\n (ex: - Checar resultado de hemoculturas\\n- Aguardar parecer da Urologia\\n- Solicitar AngioTC de tórax) ou vazio se não houver"\n'
                         '}\n'
                         "Não invente dados ausentes.\n\n"
                         f"DADOS ENVIADOS:\n{txt_avulso_novo}"
