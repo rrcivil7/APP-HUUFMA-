@@ -2807,7 +2807,7 @@ def renderizar_saida_editavel(
     if st.session_state.pop(clear_inp_key, False):
         st.session_state[f"inp_ref_{chave_estado}"] = ""
 
-    if chave_estado not in st.session_state or not st.session_state[chave_estado]:
+    if chave_estado not in st.session_state or st.session_state[chave_estado] is None:
         return
 
     status_ref = st.session_state.pop(ref_status_key, "")
@@ -3728,7 +3728,6 @@ elif pagina == "🧪 Extrator de Exames":
                     st.session_state["out_exames"] = out_ex
                     registrar_historico("Extrator de Exames", "Exames Complementares", out_ex)
                     pac_geral = st.session_state.get("paciente_ativo_geral")
-                    pac_geral = st.session_state.get("paciente_ativo_geral")
                     if pac_geral:
                         pdb.atualizar_campos_paciente(pac_geral["id"], {"exames_recentes": out_ex})
                         st.toast(f"Exames salvos automaticamente no Leito {pac_geral.get('leito', '')}!")
@@ -4101,7 +4100,7 @@ elif pagina == "💊 Receituários":
                     st.download_button(
                         f"📄 Receituário {i + 1}",
                         data=p_bytes,
-                        file_name=f"RECEITUARIO_{i + 1}_{modelo_nome}",
+                        file_name=f"RECEITUARIO_{i + 1}_{modelo_nome or 'modelo.pdf'}",
                         mime="application/pdf",
                         key=f"dl_rec_pag_{i}",
                         use_container_width=True,
@@ -4269,6 +4268,7 @@ elif pagina == "🧠 Copiloto Clínico IA":
                     use_container_width=True,
                 ):
                     st.session_state["copiloto_modo_id"] = modo["id"]
+                    st.session_state.pop("out_copiloto", None)
                     st.rerun()
 
     modo_sel = next((m for m in COPILOTO_MODOS if m["id"] == modo_atual_id), COPILOTO_MODOS[0])
@@ -4474,10 +4474,12 @@ elif pagina == "⚙️ Personalização":
             st.markdown("#### 🤖 Estilo e Inteligência das Respostas")
             ci1, ci2 = st.columns(2)
             with ci1:
+                opcoes_estilo = ["Ultra-conciso", "Equilibrado", "Detalhado"]
+                idx_estilo = opcoes_estilo.index(prefs["estilo_detalhe"]) if prefs.get("estilo_detalhe") in opcoes_estilo else 1
                 novo_estilo = st.radio(
                     "Nível de detalhamento do texto:",
-                    ["Ultra-conciso", "Equilibrado", "Detalhado"],
-                    index=["Ultra-conciso", "Equilibrado", "Detalhado"].index(prefs["estilo_detalhe"]),
+                    opcoes_estilo,
+                    index=idx_estilo,
                     horizontal=True,
                 )
             with ci2:
