@@ -2741,9 +2741,10 @@ def renderizar_saida_editavel(
         if status_ref:
             st.success(status_ref)
 
-        tab_copiar, tab_editar, tab_refinar = st.tabs([
+        tab_copiar, tab_editar, tab_visualizar, tab_refinar = st.tabs([
             "📋 Copiar para o AGHU (1 clique)",
             "✏️ Editar manualmente",
+            "👁️ Visualizar & Imprimir",
             "✨ Refinar com IA",
         ])
 
