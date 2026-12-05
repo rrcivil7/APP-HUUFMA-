@@ -1073,6 +1073,28 @@ div.stDownloadButton > button[kind="primary"]:hover {{
     )
     st.markdown(css, unsafe_allow_html=True)
 
+def cabecalho_modulo(icone: str, titulo: str, subtitulo: str, badge: str = ""):
+    prefs = st.session_state["prefs"]
+    badges_html = ""
+    if badge:
+        badges_html += f'<span class="hu-badge">{badge}</span>'
+    if prefs.get("estilo_detalhe") and prefs["estilo_detalhe"] != "Equilibrado":
+        badges_html += f'<span class="hu-badge">Estilo: {prefs["estilo_detalhe"]}</span>'
+    if prefs.get("caixa_alta"):
+        badges_html += '<span class="hu-badge">CAIXA ALTA</span>'
+
+    html_hero = (
+        '<div class="hu-hero">'
+        '<div class="hu-hero-row">'
+        '<div class="hu-hero-left">'
+        f'<div class="hu-hero-icon">{icone}</div>'
+        f'<div><h2>{titulo}</h2><p>{subtitulo}</p></div>'
+        '</div>'
+        f'<div class="hu-badges">{badges_html}</div>'
+        '</div>'
+        '</div>'
+    )
+    st.markdown(html_hero, unsafe_allow_html=True)
 
 def registrar_historico(modulo: str, titulo: str, texto: str):
     if not (texto or "").strip():
