@@ -47,45 +47,93 @@ MIME_MAP = {
 }
 
 PALETAS = {
-    "Azul HU-UFMA": {
+    "Azul Clínico HU-UFMA": {
         "primary": "#0E5A8A",
         "accent": "#0284C7",
-        "soft": "rgba(14, 90, 138, 0.08)",
-        "soft_strong": "rgba(14, 90, 138, 0.16)",
-        "border": "rgba(14, 90, 138, 0.24)",
-        "glow": "rgba(14, 90, 138, 0.14)",
+        "dark_accent": "#38BDF8",
+        "dark_bg": "#0B1120",
+        "dark_card": "#131C31",
+        "dark_hero": "linear-gradient(125deg, #132542 0%, #0F172A 100%)",
+        "light_bg": "#F4F7FB",
+        "light_card": "#FFFFFF",
+        "light_hero": "linear-gradient(125deg, #EBF4FC 0%, #F8FAFC 100%)",
     },
-    "Verde Hospitalar": {
+    "Verde Cirúrgico (Esmeralda)": {
         "primary": "#0F766E",
         "accent": "#0D9488",
-        "soft": "rgba(15, 118, 110, 0.08)",
-        "soft_strong": "rgba(15, 118, 110, 0.16)",
-        "border": "rgba(15, 118, 110, 0.24)",
-        "glow": "rgba(15, 118, 110, 0.14)",
+        "dark_accent": "#2DD4BF",
+        "dark_bg": "#091514",
+        "dark_card": "#102220",
+        "dark_hero": "linear-gradient(125deg, #112E2B 0%, #0C1A19 100%)",
+        "light_bg": "#F3FAF8",
+        "light_card": "#FFFFFF",
+        "light_hero": "linear-gradient(125deg, #E6F6F3 0%, #F8FCFB 100%)",
     },
-    "Índigo Clínico": {
-        "primary": "#3730A3",
+    "Azul Petróleo (Teal)": {
+        "primary": "#155E75",
+        "accent": "#0891B2",
+        "dark_accent": "#22D3EE",
+        "dark_bg": "#08141A",
+        "dark_card": "#0F212B",
+        "dark_hero": "linear-gradient(125deg, #112B38 0%, #0B1921 100%)",
+        "light_bg": "#F2F9FB",
+        "light_card": "#FFFFFF",
+        "light_hero": "linear-gradient(125deg, #E4F4F8 0%, #F7FBFC 100%)",
+    },
+    "Índigo Suave": {
+        "primary": "#4338CA",
         "accent": "#4F46E5",
-        "soft": "rgba(55, 48, 163, 0.08)",
-        "soft_strong": "rgba(55, 48, 163, 0.16)",
-        "border": "rgba(55, 48, 163, 0.24)",
-        "glow": "rgba(55, 48, 163, 0.14)",
+        "dark_accent": "#818CF8",
+        "dark_bg": "#0D0F1E",
+        "dark_card": "#161930",
+        "dark_hero": "linear-gradient(125deg, #1D2142 0%, #111326 100%)",
+        "light_bg": "#F5F6FC",
+        "light_card": "#FFFFFF",
+        "light_hero": "linear-gradient(125deg, #ECEEFE 0%, #F8F9FD 100%)",
     },
-    "Bordô Cirúrgico": {
+    "Violeta Sereno": {
+        "primary": "#6D28D9",
+        "accent": "#7C3AED",
+        "dark_accent": "#A78BFA",
+        "dark_bg": "#110D1D",
+        "dark_card": "#1B152E",
+        "dark_hero": "linear-gradient(125deg, #251C40 0%, #141022 100%)",
+        "light_bg": "#F7F5FC",
+        "light_card": "#FFFFFF",
+        "light_hero": "linear-gradient(125deg, #F0EBFE 0%, #FAF8FD 100%)",
+    },
+    "Verde Sálvia (Conforto Visual)": {
+        "primary": "#3F6212",
+        "accent": "#4D7C0F",
+        "dark_accent": "#A3E635",
+        "dark_bg": "#0E140B",
+        "dark_card": "#172113",
+        "dark_hero": "linear-gradient(125deg, #1F2E19 0%, #11180E 100%)",
+        "light_bg": "#F6F9F3",
+        "light_card": "#FFFFFF",
+        "light_hero": "linear-gradient(125deg, #ECF4E4 0%, #F9FBF7 100%)",
+    },
+    "Terracota / Bordô Clínico": {
         "primary": "#9F1239",
         "accent": "#BE123C",
-        "soft": "rgba(159, 18, 57, 0.08)",
-        "soft_strong": "rgba(159, 18, 57, 0.16)",
-        "border": "rgba(159, 18, 57, 0.24)",
-        "glow": "rgba(159, 18, 57, 0.14)",
+        "dark_accent": "#FB7185",
+        "dark_bg": "#170B10",
+        "dark_card": "#241219",
+        "dark_hero": "linear-gradient(125deg, #331722 0%, #1B0D13 100%)",
+        "light_bg": "#FDF5F7",
+        "light_card": "#FFFFFF",
+        "light_hero": "linear-gradient(125deg, #FCE8ED 0%, #FEF9FA 100%)",
     },
-    "Grafite Minimalista": {
+    "Grafite Neutro (Papel)": {
         "primary": "#334155",
         "accent": "#475569",
-        "soft": "rgba(51, 65, 85, 0.08)",
-        "soft_strong": "rgba(51, 65, 85, 0.16)",
-        "border": "rgba(51, 65, 85, 0.24)",
-        "glow": "rgba(51, 65, 85, 0.14)",
+        "dark_accent": "#94A3B8",
+        "dark_bg": "#0F1115",
+        "dark_card": "#181B20",
+        "dark_hero": "linear-gradient(125deg, #22262E 0%, #13151A 100%)",
+        "light_bg": "#F6F7F9",
+        "light_card": "#FFFFFF",
+        "light_hero": "linear-gradient(125deg, #ECEEF2 0%, #F9FAFB 100%)",
     },
 }
 
@@ -110,7 +158,8 @@ KITS_RECEITA_PADRAO = {
 }
 
 PREFS_PADRAO = {
-    "paleta": "Azul HU-UFMA",
+    "tema": "Escuro",
+    "paleta": "Azul Clínico HU-UFMA",
     "densidade": "Confortável",
     "mostrar_dicas": True,
     "nome_profissional": "",
@@ -800,24 +849,67 @@ def legenda_cola_print():
 
 
 def aplicar_css_dinamico(prefs: dict):
-    pal = PALETAS.get(prefs.get("paleta", "Azul HU-UFMA"), PALETAS["Azul HU-UFMA"])
+    pal = PALETAS.get(prefs.get("paleta", "Azul Clínico HU-UFMA"), PALETAS["Azul Clínico HU-UFMA"])
+    escuro = prefs.get("tema", "Escuro") == "Escuro"
     compacto = prefs.get("densidade") == "Compacta"
     pad_top = "2.6rem" if compacto else "3.2rem"
     hdr_pad = "1rem 1.25rem" if compacto else "1.25rem 1.5rem"
+
+    if escuro:
+        bg_app = pal["dark_bg"]
+        bg_header = "rgba(11, 17, 32, 0.85)"
+        bg_sidebar = pal["dark_card"]
+        bg_card = pal["dark_card"]
+        bg_input = pal["dark_bg"]
+        bg_expander = pal["dark_card"]
+        bg_step = "rgba(255, 255, 255, 0.05)"
+        bg_sec_btn = "rgba(255, 255, 255, 0.06)"
+        bg_sec_btn_hover = "rgba(255, 255, 255, 0.12)"
+        bg_code = "#090E1A"
+        border_col = "rgba(148, 163, 184, 0.22)"
+        border_strong = "rgba(148, 163, 184, 0.38)"
+        text_main = "#E2E8F0"
+        text_title = "#F8FAFC"
+        text_muted = "#94A3B8"
+        accent_ui = pal["dark_accent"]
+        hero_bg = pal["dark_hero"]
+        shadow_card = "0 4px 16px rgba(0, 0, 0, 0.32)"
+        active_tint = "rgba(255, 255, 255, 0.08)"
+    else:
+        bg_app = pal["light_bg"]
+        bg_header = "rgba(248, 250, 252, 0.90)"
+        bg_sidebar = "#FFFFFF"
+        bg_card = pal["light_card"]
+        bg_input = "#FFFFFF"
+        bg_expander = "#FFFFFF"
+        bg_step = "rgba(15, 23, 42, 0.04)"
+        bg_sec_btn = "#F8FAFC"
+        bg_sec_btn_hover = "#EEF2F6"
+        bg_code = "#F1F5F9"
+        border_col = "#DCE3EC"
+        border_strong = "#CBD5E1"
+        text_main = "#1E293B"
+        text_title = "#0F172A"
+        text_muted = "#64748B"
+        accent_ui = pal["accent"]
+        hero_bg = pal["light_hero"]
+        shadow_card = "0 2px 10px rgba(15, 23, 42, 0.05)"
+        active_tint = "rgba(15, 23, 42, 0.05)"
 
     css = textwrap.dedent(
         f"""<style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root {{
     --hu-primary: {pal['primary']};
-    --hu-accent: #38BDF8;
-    --hu-bg: #0B1120;
-    --hu-card: #131C31;
-    --hu-input: #0F172A;
-    --hu-border: #2D3B55;
-    --hu-border-strong: #475569;
-    --hu-text: #E2E8F0;
-    --hu-muted: #94A3B8;
+    --hu-accent: {accent_ui};
+    --hu-bg: {bg_app};
+    --hu-card: {bg_card};
+    --hu-input: {bg_input};
+    --hu-border: {border_col};
+    --hu-border-strong: {border_strong};
+    --hu-text: {text_main};
+    --hu-title: {text_title};
+    --hu-muted: {text_muted};
 }}
 html, body, [class*="css"], .stApp {{
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -825,18 +917,21 @@ html, body, [class*="css"], .stApp {{
     color: var(--hu-text) !important;
 }}
 [data-testid="stHeader"] {{
-    background-color: rgba(11, 17, 32, 0.85) !important;
+    background-color: {bg_header} !important;
 }}
 [data-testid="stSidebar"] {{
-    background-color: #0F172A !important;
+    background-color: {bg_sidebar} !important;
     border-right: 1px solid var(--hu-border) !important;
+}}
+[data-testid="stSidebar"] * {{
+    color: var(--hu-text);
 }}
 code, pre, [data-testid="stCode"] code {{
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-    color: #F1F5F9 !important;
+    color: var(--hu-title) !important;
 }}
 [data-testid="stCode"] pre {{
-    background-color: #0F172A !important;
+    background-color: {bg_code} !important;
     border: 1.5px solid var(--hu-border-strong) !important;
     border-radius: 10px !important;
 }}
@@ -851,21 +946,19 @@ footer {{
     padding-bottom: 3.5rem;
     max-width: 1220px;
 }}
-/* Cartões principais bem destacados do fundo */
 [data-testid="stVerticalBlockBorderWrapper"] {{
     border-radius: 14px !important;
     border: 1.5px solid var(--hu-border) !important;
     background-color: var(--hu-card) !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
+    box-shadow: {shadow_card} !important;
 }}
-/* Cabeçalho de cada módulo */
 .hu-hero {{
     padding: {hdr_pad};
     border-radius: 16px;
-    border: 1.5px solid #334155;
-    background: linear-gradient(125deg, #16243E 0%, #11192E 100%);
+    border: 1.5px solid var(--hu-border);
+    background: {hero_bg};
     margin-bottom: 1.15rem;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+    box-shadow: {shadow_card};
 }}
 .hu-hero-row {{
     display: flex;
@@ -883,8 +976,8 @@ footer {{
     width: 44px;
     height: 44px;
     border-radius: 12px;
-    background: linear-gradient(135deg, var(--hu-primary) 0%, #0284C7 100%);
-    color: #FFFFFF;
+    background: linear-gradient(135deg, {pal['primary']} 0%, {pal['accent']} 100%);
+    color: #FFFFFF !important;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -895,12 +988,12 @@ footer {{
     margin: 0;
     font-size: 1.38rem;
     font-weight: 800;
-    color: #F8FAFC !important;
+    color: var(--hu-title) !important;
     line-height: 1.25;
 }}
 .hu-hero p {{
     margin: 0.25rem 0 0 0;
-    color: #CBD5E1 !important;
+    color: var(--hu-muted) !important;
     font-size: 0.9rem;
 }}
 .hu-badges {{
@@ -913,32 +1006,30 @@ footer {{
     align-items: center;
     padding: 0.25rem 0.75rem;
     border-radius: 999px;
-    background: rgba(56, 189, 248, 0.16);
-    border: 1px solid rgba(56, 189, 248, 0.45);
-    color: #7DD3FC !important;
+    background: {active_tint};
+    border: 1.5px solid var(--hu-accent);
+    color: var(--hu-accent) !important;
     font-size: 0.74rem;
     font-weight: 700;
 }}
-/* Faixas de título de cada seção (PASSO 1, REFERÊNCIA, NOVIDADES) */
 .hu-step-title {{
     font-size: 0.95rem;
     font-weight: 800;
-    color: #F8FAFC !important;
+    color: var(--hu-title) !important;
     letter-spacing: 0.01em;
     padding: 0.45rem 0.8rem;
-    border-left: 4px solid #38BDF8;
-    background: #1E293B;
+    border-left: 4px solid var(--hu-accent);
+    background: {bg_step};
     border-radius: 0 8px 8px 0;
     margin-bottom: 0.7rem;
 }}
-/* Marca na barra lateral */
 .hu-sidebar-brand {{
     padding: 0.95rem;
     border-radius: 14px;
-    background: linear-gradient(145deg, #0E5A8A 0%, #0284C7 100%);
-    color: #FFFFFF;
+    background: linear-gradient(145deg, {pal['primary']} 0%, {pal['accent']} 100%);
+    color: #FFFFFF !important;
     margin-bottom: 0.85rem;
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.18);
 }}
 .hu-sidebar-brand h3 {{
     margin: 0;
@@ -963,85 +1054,118 @@ footer {{
     font-weight: 600;
     padding: 0.15rem 0.5rem;
     border-radius: 999px;
-    background: rgba(15, 23, 42, 0.35);
+    background: rgba(15, 23, 42, 0.28);
     color: #FFFFFF !important;
 }}
-/* Botões de navegação do menu lateral */
 [data-testid="stSidebar"] [role="radiogroup"] {{
     gap: 0.38rem;
 }}
 [data-testid="stSidebar"] [role="radiogroup"] label {{
     padding: 0.55rem 0.8rem;
     border-radius: 10px;
-    background: #131C31;
-    border: 1px solid #26334D;
+    background: {bg_card};
+    border: 1px solid var(--hu-border);
     margin-bottom: 0 !important;
     width: 100%;
     transition: all 0.15s ease;
 }}
 [data-testid="stSidebar"] [role="radiogroup"] label:hover {{
-    background: #1E293B;
-    border-color: #38BDF8;
+    background: {bg_sec_btn_hover};
+    border-color: var(--hu-accent);
 }}
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
-    background: rgba(56, 189, 248, 0.16);
-    border: 1.5px solid #38BDF8;
-    border-left: 5px solid #38BDF8;
+    background: {active_tint};
+    border: 1.5px solid var(--hu-accent);
+    border-left: 5px solid var(--hu-accent);
     font-weight: 700;
 }}
 [data-testid="stSidebar"] [data-baseweb="radio"] > div:first-child,
 [data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {{
     display: none !important;
 }}
-/* Caixas de texto, inputs e expanders com fundo escuro suave e letra bem legível */
 textarea, input[type="text"], input[type="password"], [data-baseweb="select"] > div {{
     background-color: var(--hu-input) !important;
-    color: #F1F5F9 !important;
+    color: var(--hu-title) !important;
     border-radius: 10px !important;
     border: 1.5px solid var(--hu-border-strong) !important;
 }}
 textarea:focus, input[type="text"]:focus {{
-    border-color: #38BDF8 !important;
-    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25) !important;
+    border-color: var(--hu-accent) !important;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22) !important;
 }}
 [data-testid="stExpander"] {{
-    background-color: #162033 !important;
+    background-color: {bg_expander} !important;
     border: 1px solid var(--hu-border) !important;
     border-radius: 12px !important;
 }}
 [data-testid="stFileUploaderDropzone"] {{
     border-radius: 12px !important;
-    border: 1.5px dashed #475569 !important;
-    background: #0F172A !important;
+    border: 1.5px dashed var(--hu-border-strong) !important;
+    background: {bg_input} !important;
 }}
-/* Botões de ação */
+.cop-card {{
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    border: 1.5px solid var(--hu-border);
+    background: var(--hu-card);
+    min-height: 112px;
+    margin-bottom: 0.45rem;
+}}
+.cop-card-active {{
+    border-color: var(--hu-accent);
+    background: {active_tint};
+}}
+.cop-card-title {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 800;
+    font-size: 0.92rem;
+    color: var(--hu-title);
+    margin-bottom: 0.35rem;
+}}
+.cop-card-desc {{
+    font-size: 0.8rem;
+    color: var(--hu-muted);
+    margin: 0;
+    line-height: 1.38;
+}}
+.cop-active-banner {{
+    padding: 0.7rem 0.95rem;
+    border-radius: 10px;
+    border-left: 4px solid var(--hu-accent);
+    background: {bg_step};
+    font-size: 0.85rem;
+    margin-bottom: 0.8rem;
+}}
 div.stButton > button[kind="primary"] {{
-    background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%) !important;
+    background: linear-gradient(135deg, {pal['primary']} 0%, {pal['accent']} 100%) !important;
     border: none !important;
     color: #FFFFFF !important;
     border-radius: 10px !important;
     font-weight: 700 !important;
     padding: 0.65rem 1.1rem !important;
-    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18) !important;
 }}
 div.stButton > button[kind="primary"]:hover {{
     filter: brightness(1.08);
 }}
 div.stButton > button[kind="secondary"] {{
-    background-color: #1E293B !important;
-    color: #E2E8F0 !important;
+    background-color: {bg_sec_btn} !important;
+    color: var(--hu-text) !important;
     border-radius: 10px !important;
     font-weight: 600 !important;
-    border: 1.5px solid #334155 !important;
+    border: 1.5px solid var(--hu-border-strong) !important;
 }}
 div.stButton > button[kind="secondary"]:hover {{
-    border-color: #38BDF8 !important;
-    background-color: #263349 !important;
+    border-color: var(--hu-accent) !important;
+    background-color: {bg_sec_btn_hover} !important;
 }}
 div.stDownloadButton > button {{
-    background-color: #1E293B !important;
-    color: #E2E8F0 !important;
-    border: 1.5px solid #334155 !important;
+    background-color: {bg_sec_btn} !important;
+    color: var(--hu-text) !important;
+    border: 1.5px solid var(--hu-border-strong) !important;
     border-radius: 10px !important;
     font-weight: 600 !important;
 }}
@@ -2793,6 +2917,12 @@ with st.sidebar:
     )
     st.markdown(html_brand, unsafe_allow_html=True)
 
+    tema_atual = prefs.get("tema", "Escuro")
+    rotulo_tema = "☀️ Mudar para Modo Claro" if tema_atual == "Escuro" else "🌙 Mudar para Modo Escuro"
+    if st.button(rotulo_tema, key="btn_toggle_tema_sidebar", use_container_width=True):
+        prefs["tema"] = "Claro" if tema_atual == "Escuro" else "Escuro"
+        st.rerun()
+
     pagina = st.radio(
         "Navegação",
         MODULOS_NAV,
@@ -4179,7 +4309,14 @@ elif pagina == "⚙️ Personalização":
     with tab_p1:
         with st.container(border=True):
             st.markdown("#### 🎨 Visual do Sistema")
-            cp1, cp2 = st.columns(2)
+            cp0, cp1, cp2 = st.columns([1.1, 1.4, 1.1])
+            with cp0:
+                novo_tema = st.radio(
+                    "Modo de exibição:",
+                    ["Escuro", "Claro"],
+                    index=0 if prefs.get("tema", "Escuro") == "Escuro" else 1,
+                    horizontal=True,
+                )
             with cp1:
                 nova_paleta = st.selectbox(
                     "Paleta de cores:",
@@ -4219,6 +4356,7 @@ elif pagina == "⚙️ Personalização":
 
             if st.button("💾 Salvar Aparência e Perfil", type="primary", use_container_width=True):
                 prefs.update({
+                    "tema": novo_tema,
                     "paleta": nova_paleta,
                     "densidade": nova_densidade,
                     "nome_profissional": novo_nome_prof.strip(),
