@@ -863,8 +863,8 @@ def aplicar_css_dinamico(prefs: dict):
         bg_input = pal["dark_bg"]
         bg_expander = pal["dark_card"]
         bg_step = "rgba(255, 255, 255, 0.05)"
-        bg_sec_btn = "rgba(255, 255, 255, 0.06)"
-        bg_sec_btn_hover = "rgba(255, 255, 255, 0.12)"
+        bg_sec_btn = "rgba(255, 255, 255, 0.07)"
+        bg_sec_btn_hover = "rgba(255, 255, 255, 0.14)"
         bg_code = "#090E1A"
         border_col = "rgba(148, 163, 184, 0.22)"
         border_strong = "rgba(148, 163, 184, 0.38)"
@@ -893,7 +893,7 @@ def aplicar_css_dinamico(prefs: dict):
         text_main = "#1E293B"
         text_title = "#0F172A"
         text_muted = "#475569"
-        placeholder_col = "#94A3B8"
+        placeholder_col = "#64748B"
         accent_ui = pal["accent"]
         hero_bg = pal["light_hero"]
         shadow_card = "0 2px 10px rgba(15, 23, 42, 0.05)"
@@ -928,7 +928,9 @@ html, body, [class*="css"], .stApp {{
     background-color: {bg_sidebar} !important;
     border-right: 1px solid var(--hu-border) !important;
 }}
-/* Corrige labels, textos de rádio, checkbox, abas e captions em ambos os temas */
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
+    padding-top: 1.2rem !important;
+}}
 [data-testid="stWidgetLabel"],
 [data-testid="stWidgetLabel"] p,
 [data-testid="stWidgetLabel"] label,
@@ -942,13 +944,14 @@ html, body, [class*="css"], .stApp {{
 [data-testid="stCaptionContainer"] p,
 [data-testid="stSidebar"] label,
 [data-testid="stSidebar"] p,
-[data-testid="stSidebar"] span {{
+[data-testid="stSidebar"] span,
+[data-testid="stFileUploaderDropzoneInstructions"] span,
+[data-testid="stFileUploaderDropzoneInstructions"] small {{
     color: var(--hu-text) !important;
 }}
 h1, h2, h3, h4, h5, h6, strong {{
     color: var(--hu-title) !important;
 }}
-/* Abas (Tabs) legíveis */
 button[data-baseweb="tab"] {{
     color: var(--hu-muted) !important;
     background: transparent !important;
@@ -957,7 +960,6 @@ button[data-baseweb="tab"][aria-selected="true"] {{
     color: var(--hu-accent) !important;
     font-weight: 700 !important;
 }}
-/* Código inline e blocos de código */
 code, pre, [data-testid="stCode"] code {{
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
     color: var(--hu-title) !important;
@@ -1090,7 +1092,7 @@ footer {{
     background: rgba(15, 23, 42, 0.28);
     color: #FFFFFF !important;
 }}
-/* Menu lateral sem bolinhas pretas de rádio */
+/* Menu lateral limpo sem bolinhas nativas de rádio */
 [data-testid="stSidebar"] [role="radiogroup"] {{
     gap: 0.38rem;
 }}
@@ -1113,14 +1115,11 @@ footer {{
     border-left: 5px solid var(--hu-accent);
     font-weight: 700;
 }}
-[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child,
-[data-testid="stSidebar"] [data-baseweb="radio"] > div:first-child {{
+[data-testid="stSidebar"] [role="radiogroup"] label > div:first-of-type,
+[data-testid="stSidebar"] [data-baseweb="radio"] > div:first-of-type {{
     display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-    margin: 0 !important;
 }}
-/* Inputs, textareas e selectbox limpos no claro e no escuro */
+/* Inputs, textareas e selectbox */
 textarea, input[type="text"], input[type="password"], [data-baseweb="select"] > div {{
     background-color: var(--hu-input) !important;
     color: var(--hu-title) !important;
@@ -1152,6 +1151,14 @@ textarea:focus, input[type="text"]:focus {{
     border-radius: 12px !important;
     border: 1.5px dashed var(--hu-border-strong) !important;
     background: {bg_input} !important;
+}}
+/* Botão Upload dentro do FileUploader */
+[data-testid="stFileUploaderDropzone"] button {{
+    background-color: {bg_sec_btn} !important;
+    color: var(--hu-text) !important;
+    border: 1.5px solid var(--hu-border-strong) !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
 }}
 .cop-card {{
     padding: 0.85rem 1rem;
@@ -1189,39 +1196,39 @@ textarea:focus, input[type="text"]:focus {{
     font-size: 0.85rem;
     margin-bottom: 0.8rem;
 }}
-div.stButton > button[kind="primary"] {{
+/* Todos os botões padrão (inclusive botões sem kind="secondary" explícito) */
+div.stButton > button,
+div.stDownloadButton > button {{
+    background-color: {bg_sec_btn} !important;
+    color: var(--hu-text) !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    border: 1.5px solid var(--hu-border-strong) !important;
+}}
+div.stButton > button:hover,
+div.stDownloadButton > button:hover {{
+    border-color: var(--hu-accent) !important;
+    background-color: {bg_sec_btn_hover} !important;
+}}
+/* Botões primários com a paleta escolhida */
+div.stButton > button[kind="primary"],
+div.stDownloadButton > button[kind="primary"] {{
     background: linear-gradient(135deg, {pal['primary']} 0%, {pal['accent']} 100%) !important;
     border: none !important;
     color: #FFFFFF !important;
-    border-radius: 10px !important;
     font-weight: 700 !important;
     padding: 0.65rem 1.1rem !important;
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18) !important;
 }}
 div.stButton > button[kind="primary"] p,
-div.stButton > button[kind="primary"] span {{
+div.stButton > button[kind="primary"] span,
+div.stDownloadButton > button[kind="primary"] p,
+div.stDownloadButton > button[kind="primary"] span {{
     color: #FFFFFF !important;
 }}
-div.stButton > button[kind="primary"]:hover {{
+div.stButton > button[kind="primary"]:hover,
+div.stDownloadButton > button[kind="primary"]:hover {{
     filter: brightness(1.08);
-}}
-div.stButton > button[kind="secondary"] {{
-    background-color: {bg_sec_btn} !important;
-    color: var(--hu-text) !important;
-    border-radius: 10px !important;
-    font-weight: 600 !important;
-    border: 1.5px solid var(--hu-border-strong) !important;
-}}
-div.stButton > button[kind="secondary"]:hover {{
-    border-color: var(--hu-accent) !important;
-    background-color: {bg_sec_btn_hover} !important;
-}}
-div.stDownloadButton > button {{
-    background-color: {bg_sec_btn} !important;
-    color: var(--hu-text) !important;
-    border: 1.5px solid var(--hu-border-strong) !important;
-    border-radius: 10px !important;
-    font-weight: 600 !important;
 }}
 </style>"""
     )
