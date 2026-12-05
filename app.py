@@ -3323,7 +3323,7 @@ elif pagina == "🩺 Evoluções (CM / CC)":
             )
 
             modelo_padrao_ativo = MODELO_PADRAO_CM if estrutura_base.startswith("Clínica") else MODELO_PADRAO_CC
-setor_cabecalho = (enfermaria or "CLINICA MEDICA").strip().upper()
+            setor_cabecalho = (enfermaria or "CLINICA MEDICA").strip().upper()
             if not modelo_nome:
                 with st.expander(f"👁️ Visualizar estrutura padrão ({enfermaria})", expanded=False):
                     st.code(modelo_padrao_ativo, language=None)
