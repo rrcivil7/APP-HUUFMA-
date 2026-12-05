@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pymupdf as fitz
 import streamlit as st
+import streamlit.components.v1 as components
 from docx import Document
 from docx.shared import Pt
 from docxtpl import DocxTemplate
@@ -650,7 +651,7 @@ TERMOS_BUSCA_MODELO = {
 
 
 # ---------------------------------------------------------------------------
-# ESTADO, PREFERÊNCIAS E DESIGN MODERNO
+# ESTADO, PREFERÊNCIAS, DESIGN MODERNO E COLAGEM GLOBAL DE PRINTS (CTRL + V)
 # ---------------------------------------------------------------------------
 def inicializar_estado():
     if "prefs" not in st.session_state:
@@ -669,6 +670,138 @@ def inicializar_estado():
         destino = st.session_state.pop("_ir_para_modulo")
         if destino in MODULOS_NAV:
             st.session_state["nav_modulo"] = destino
+
+
+def ativar_cola_print_global():
+    """
+    Permite apertar Ctrl + V em qualquer parte da página para colar prints da tela
+    diretamente no st.file_uploader visível do módulo atual.
+    """
+    script_paste = """
+    <script>
+    (function() {
+        let doc;
+        try {
+            doc = window.parent.document;
+        } catch (e) {
+            return;
+        }
+        if (!doc) return;
+
+        function mostrarToastPaste(msg, erro) {
+            let toast = doc.getElementById("hu-paste-toast");
+            if (!toast) {
+                toast = doc.createElement("div");
+                toast.id = "hu-paste-toast";
+                toast.style.cssText = [
+                    "position:fixed",
+                    "top:18px",
+                    "right:22px",
+                    "z-index:999999",
+                    "padding:10px 16px",
+                    "border-radius:12px",
+                    "font-family:Plus Jakarta Sans,sans-serif",
+                    "font-size:13px",
+                    "font-weight:700",
+                    "color:#ffffff",
+                    "box-shadow:0 8px 24px rgba(15,23,42,0.22)",
+                    "transition:opacity 0.25s ease",
+                    "pointer-events:none"
+                ].join(";");
+                doc.body.appendChild(toast);
+            }
+            toast.style.background = erro ? "#B91C1C" : "#0E5A8A";
+            toast.textContent = msg;
+            toast.style.opacity = "1";
+            clearTimeout(toast._t);
+            toast._t = setTimeout(function() {
+                toast.style.opacity = "0";
+            }, 2800);
+        }
+
+        function encontrarDropzoneAtiva() {
+            const zonas = Array.from(doc.querySelectorAll('[data-testid="stFileUploaderDropzone"]'))
+                .filter(el => el.offsetParent !== null && el.getBoundingClientRect().height > 0);
+            if (!zonas.length) return null;
+
+            const ativo = doc.activeElement;
+            if (ativo) {
+                let bloco = ativo.closest('[data-testid="stVerticalBlockBorderWrapper"]') || ativo.closest('[data-testid="stExpander"]');
+                while (bloco) {
+                    const zLocal = zonas.find(z => bloco.contains(z));
+                    if (zLocal) return zLocal;
+                    bloco = bloco.parentElement ? bloco.parentElement.closest('[data-testid="stVerticalBlockBorderWrapper"]') : null;
+                }
+            }
+
+            // Prioriza a área de anexos fora de expanders fechados/secundários
+            const zPrincipal = zonas.find(z => !z.closest('[data-testid="stExpander"]'));
+            return zPrincipal || zonas[0];
+        }
+
+        if (!window.parent._huPasteInstalled) {
+            window.parent._huPasteInstalled = true;
+            doc.addEventListener("paste", function(e) {
+                const cd = e.clipboardData || (e.originalEvent && e.originalEvent.clipboardData);
+                if (!cd || !cd.items) return;
+
+                const arquivos = [];
+                const agora = new Date();
+                const carimbo = [
+                    String(agora.getHours()).padStart(2, "0") + "h",
+                    String(agora.getMinutes()).padStart(2, "0") + "m",
+                    String(agora.getSeconds()).padStart(2, "0") + "s"
+                ].join("");
+
+                for (let i = 0; i < cd.items.length; i++) {
+                    const item = cd.items[i];
+                    if (item.kind === "file") {
+                        const f = item.getAsFile();
+                        if (f) {
+                            const ext = (f.type && f.type.split("/")[1]) ? f.type.split("/")[1].replace("jpeg", "jpg") : "png";
+                            const nomeUnico = (!f.name || f.name === "image.png" || f.name === "blob")
+                                ? ("print_" + carimbo + (i > 0 ? "_" + (i + 1) : "") + "." + ext)
+                                : f.name;
+                            arquivos.push(new File([f], nomeUnico, { type: f.type || "image/png" }));
+                        }
+                    }
+                }
+
+                // Se não houver imagem/arquivo colado (apenas texto), deixa o Ctrl+V normal funcionar
+                if (!arquivos.length) return;
+
+                const dropzone = encontrarDropzoneAtiva();
+                if (!dropzone) {
+                    mostrarToastPaste("⚠️ Esta aba não possui campo para anexar prints.", true);
+                    return;
+                }
+
+                const input = dropzone.querySelector('input[type="file"]');
+                if (!input) return;
+
+                e.preventDefault();
+                e.stopPropagation();
+
+                const dt = new DataTransfer();
+                arquivos.forEach(arq => dt.items.add(arq));
+                input.files = dt.files;
+                input.dispatchEvent(new Event("change", { bubbles: true }));
+
+                const bordaAntiga = dropzone.style.boxShadow;
+                dropzone.style.boxShadow = "0 0 0 3px #0284C7";
+                setTimeout(() => { dropzone.style.boxShadow = bordaAntiga; }, 900);
+
+                mostrarToastPaste("📋 Print colado (" + arquivos.length + ")! Anexando...", false);
+            }, true);
+        }
+    })();
+    </script>
+    """
+    components.html(script_paste, height=0, width=0)
+
+
+def legenda_cola_print():
+    st.caption("📋 **Dica rápida:** tire um print da tela (`PrintScreen` ou `Win + Shift + S`) e aperte **`Ctrl + V`** em qualquer lugar para colar direto aqui.")
 
 
 def aplicar_css_dinamico(prefs: dict):
@@ -867,6 +1000,7 @@ textarea, input[type="text"] {{
     border-radius: 13px !important;
     border: 1.5px dashed var(--hu-border) !important;
     background: var(--hu-soft) !important;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }}
 div.stButton > button[kind="primary"] {{
     background: linear-gradient(135deg, var(--hu-primary) 0%, var(--hu-accent) 100%);
@@ -2522,6 +2656,7 @@ def renderizar_saida_editavel(
 inicializar_estado()
 prefs = st.session_state["prefs"]
 aplicar_css_dinamico(prefs)
+ativar_cola_print_global()
 
 api_key = os.getenv("GEMINI_API_KEY", "")
 if not api_key:
@@ -2608,7 +2743,6 @@ if pagina == "🩺 Evoluções (CM / CC)":
         "📊 Extrair Apenas Controles 24h",
     ])
 
-    # ---- SUBABA 1: EVOLUÇÃO COMPLETA ----
     with tab_ev_completa:
         with st.container(border=True):
             idx_enf_padrao = 0 if prefs.get("enfermaria_padrao") == "Clínica Médica" else 1
@@ -2645,9 +2779,10 @@ if pagina == "🩺 Evoluções (CM / CC)":
                 placeholder="Cole aqui a evolução anterior, sinais vitais, exames recentes e atualizações do dia...",
             )
             audio_ev = bloco_entrada_audio("evolucao")
+            legenda_cola_print()
             anexos_extra = st.file_uploader(
-                "Anexar exames, prescrições ou áudios de apoio (opcional):",
-                type=["pdf", "png", "jpg", "jpeg", "txt", "wav", "mp3", "m4a"],
+                "Anexar exames, prescrições ou prints de apoio (opcional):",
+                type=["pdf", "png", "jpg", "jpeg", "webp", "txt", "wav", "mp3", "m4a"],
                 accept_multiple_files=True,
                 key="up_ev_extra",
             )
@@ -2656,7 +2791,7 @@ if pagina == "🩺 Evoluções (CM / CC)":
         if gerar_ev:
             anexos_audio = extrair_anexo_audio(audio_ev)
             if not dados_clinicos.strip() and not anexos_extra and not anexos_audio:
-                st.warning("Informe os dados clínicos, grave um áudio ou anexe algum arquivo.")
+                st.warning("Informe os dados clínicos, grave um áudio ou cole/anexe algum arquivo.")
             else:
                 info_dias = calcular_dih_e_dpo(dados_clinicos, data_evolucao, contar_dia_adm)
                 prefs_prompt = construir_preferencias_prompt(incluir_assinatura=True)
@@ -2705,7 +2840,6 @@ if pagina == "🩺 Evoluções (CM / CC)":
             habilitar_atalhos_clinicos=True,
         )
 
-    # ---- SUBABA 2: EXTRAIR APENAS CONTROLES 24H ----
     with tab_so_controles:
         with st.container(border=True):
             formato_ctrl = st.radio(
@@ -2724,8 +2858,9 @@ if pagina == "🩺 Evoluções (CM / CC)":
                 key="inp_controles_brutos",
             )
             audio_ctrl = bloco_entrada_audio("controles", "🎙️ Ditar controles por áudio (opcional)")
+            legenda_cola_print()
             anexos_ctrl = st.file_uploader(
-                "Ou envie print/foto/PDF da folha de controles do AGHU (opcional):",
+                "Ou cole (`Ctrl + V`) / envie print/foto/PDF da folha de controles do AGHU:",
                 type=["pdf", "png", "jpg", "jpeg", "webp", "txt", "wav", "mp3", "m4a"],
                 accept_multiple_files=True,
                 key="up_controles",
@@ -2735,7 +2870,7 @@ if pagina == "🩺 Evoluções (CM / CC)":
         if gerar_ctrl:
             anexos_audio_ctrl = extrair_anexo_audio(audio_ctrl)
             if not texto_controles.strip() and not anexos_ctrl and not anexos_audio_ctrl:
-                st.warning("Cole os controles, grave um áudio ou anexe um print/PDF da folha de controles.")
+                st.warning("Cole os controles, grave um áudio ou cole/anexe um print da folha de controles.")
             else:
                 if formato_ctrl.startswith("Compacto"):
                     regra_formato_ctrl = (
@@ -2800,7 +2935,7 @@ elif pagina == "🧪 Extrator de Exames":
     cabecalho_modulo(
         "🧪",
         "Extrator Inteligente de Exames",
-        "Extraia exames laboratoriais, ECOTT e laudos de imagem de PDFs, prints ou texto bruto no formato compacto separado por barras (/).",
+        "Extraia exames laboratoriais, ECOTT e laudos de imagem de PDFs, prints (`Ctrl + V`) ou texto bruto no formato compacto separado por barras (/).",
         badge="Lab • ECOTT • Imagem",
     )
 
@@ -2819,10 +2954,12 @@ elif pagina == "🧪 Extrator de Exames":
                 help="Mantém o bloco de exames 100% limpo para o AGHU e mostra alertas clínicos em um painel separado.",
             )
 
+        legenda_cola_print()
         arquivos_exames = st.file_uploader(
-            "Envie PDFs, fotos ou prints de laudos:",
+            "Cole (`Ctrl + V`) ou envie PDFs, fotos e prints de laudos:",
             type=["pdf", "png", "jpg", "jpeg", "webp"],
             accept_multiple_files=True,
+            key="up_exames",
         )
         texto_exames = st.text_area(
             "Ou cole o texto bruto dos exames:",
@@ -2833,7 +2970,7 @@ elif pagina == "🧪 Extrator de Exames":
 
     if gerar_ex:
         if not texto_exames.strip() and not arquivos_exames:
-            st.warning("Envie pelo menos um arquivo de exame ou cole o texto bruto.")
+            st.warning("Cole um print (`Ctrl + V`), envie um arquivo de exame ou cole o texto bruto.")
         else:
             prompt = (
                 "Você é um assistente médico do HU-UFMA extraindo resultados de exames para evolução no AGHU.\n"
@@ -2926,17 +3063,19 @@ elif pagina == "📋 Documentos Administrativos":
             placeholder="Ex.: PRONT: 1655493 - L: 1235B - NOME: MARIA SILVA - CNS: 700... DN: 02/06/1978. Solicitação nº 239182364: TC de crânio sem contraste...",
         )
         audio_doc = bloco_entrada_audio("doc_adm")
+        legenda_cola_print()
         anexos_doc = st.file_uploader(
-            "Anexar print do paciente ou exames de apoio (opcional):",
-            type=["pdf", "png", "jpg", "jpeg", "txt", "wav", "mp3", "m4a"],
+            "Cole (`Ctrl + V`) ou anexe print do paciente, solicitação do AGHU ou exames de apoio:",
+            type=["pdf", "png", "jpg", "jpeg", "webp", "txt", "wav", "mp3", "m4a"],
             accept_multiple_files=True,
+            key="up_doc_adm",
         )
         gerar_doc = st.button("✨ Extrair Dados e Preencher Documento", type="primary", use_container_width=True)
 
     if gerar_doc:
         anexos_audio = extrair_anexo_audio(audio_doc)
         if not dados_brutos.strip() and not anexos_doc and not anexos_audio:
-            st.warning("Cole os dados do paciente/solicitação, grave um áudio ou anexe um arquivo.")
+            st.warning("Cole os dados, cole um print (`Ctrl + V`), grave um áudio ou anexe um arquivo.")
         else:
             regra_form = ESPECIFICACOES_HUUFMA.get(
                 tipo_doc,
@@ -3024,7 +3163,7 @@ elif pagina == "💊 Receituários":
     cabecalho_modulo(
         "💊",
         "Gerador Inteligente de Receituários",
-        "Emita receituários simples (.docx editável) ou controle especial (PDF multipágina automático), com kits rápidos e auditoria de interações.",
+        "Emita receituários simples (.docx editável) ou controle especial (PDF multipágina automático), com kits rápidos, print (`Ctrl + V`) e auditoria.",
         badge="FOR.GAS.055 • FOR.GAS.795",
     )
 
@@ -3091,12 +3230,19 @@ elif pagina == "💊 Receituários":
             placeholder="Ex.: Diosmin 1000mg 1 cp/dia; Ureia 10% creme passar 1 a 2x/dia",
         )
         audio_rec = bloco_entrada_audio("receita")
+        legenda_cola_print()
+        anexos_rec = st.file_uploader(
+            "Ou cole (`Ctrl + V`) / envie print da prescrição do AGHU ou receita anterior:",
+            type=["pdf", "png", "jpg", "jpeg", "webp", "txt", "wav", "mp3", "m4a"],
+            accept_multiple_files=True,
+            key="up_rec",
+        )
         gerar_rec = st.button("✨ Gerar Receituário", type="primary", use_container_width=True)
 
     if gerar_rec:
         anexos_audio = extrair_anexo_audio(audio_rec)
-        if not rascunho_meds.strip() and not anexos_audio:
-            st.warning("Informe pelo menos um medicamento ou dite por áudio para gerar o receituário.")
+        if not rascunho_meds.strip() and not anexos_rec and not anexos_audio:
+            st.warning("Informe pelo menos um medicamento, cole um print (`Ctrl + V`) ou dite por áudio.")
         else:
             nome_limpo_input = _sanitizar_nome_paciente(nome_pac).upper()
             dados_id = {
@@ -3113,8 +3259,8 @@ elif pagina == "💊 Receituários":
                 f"{ESPECIFICACOES_HUUFMA[tipo_rec]}\n\n"
                 "Regras adicionais:\n"
                 f"{REGRA_NOME_OBRIGATORIA}\n"
-                "- Se o usuário colou uma evolução inteira ou áudio ditado, extraia APENAS os medicamentos prescritos/mantidos para o paciente.\n"
-                "- Se algum dado do paciente (como nome real explícito, data de nascimento ou endereço) vier dentro do texto, extraia-o automaticamente.\n"
+                "- Se o usuário colou uma evolução inteira, print de prescrição ou áudio ditado, extraia APENAS os medicamentos prescritos/mantidos para o paciente.\n"
+                "- Se algum dado do paciente (como nome real explícito, data de nascimento ou endereço) vier dentro do texto ou print, extraia-o automaticamente.\n"
                 "- Deixe em branco os campos cadastrais que não foram informados.\n"
                 "- NUNCA escreva '[CONFIRMAR]', '[A CONFIRMAR]' ou qualquer texto entre colchetes: sempre defina a quantidade comercial padrão adequada para cada medicação quando não informada.\n"
                 "- NÃO inclua explicações clínicas ou observações fora do formato pedido.\n"
@@ -3122,7 +3268,11 @@ elif pagina == "💊 Receituários":
                 f"DADOS CADASTRAIS:\n{json.dumps(dados_id, ensure_ascii=False)}\n\n"
                 f"MEDICAMENTOS / PRESCRIÇÃO:\n{rascunho_meds}"
             )
-            anexos = ([(modelo_nome, modelo_bytes)] if (modelo_nome and modelo_bytes) else []) + anexos_audio
+            anexos = (
+                ([(modelo_nome, modelo_bytes)] if (modelo_nome and modelo_bytes) else [])
+                + [(f.name, f.getvalue()) for f in anexos_rec or []]
+                + anexos_audio
+            )
             with st.spinner("Formatando e preenchendo receituário..."):
                 try:
                     texto = chamar_ia(api_key, prompt, anexos, temperature=0.1)
@@ -3210,7 +3360,7 @@ elif pagina == "🗓️ Consultas Ambulatoriais":
     cabecalho_modulo(
         "🗓️",
         "Evolução de Consulta Ambulatorial (AGHU)",
-        "Reorganize anotações soltas ou áudio ditado (mesmo fora de ordem) no padrão estruturado de consulta clínica ou cirúrgica.",
+        "Reorganize anotações soltas, prints (`Ctrl + V`) ou áudio ditado (mesmo fora de ordem) no padrão de consulta clínica ou cirúrgica.",
         badge="Reorganização Automática",
     )
 
@@ -3245,9 +3395,10 @@ elif pagina == "🗓️ Consultas Ambulatoriais":
             placeholder="Cole aqui queixas, HDA, exame físico, exames e condutas — o sistema coloca cada dado na seção correta...",
         )
         audio_cons = bloco_entrada_audio("consulta")
+        legenda_cola_print()
         anexos_cons = st.file_uploader(
-            "Anexar exames ou evolução anterior (opcional):",
-            type=["pdf", "png", "jpg", "jpeg", "txt", "wav", "mp3", "m4a"],
+            "Cole (`Ctrl + V`) ou anexe exames, prints ou evolução anterior:",
+            type=["pdf", "png", "jpg", "jpeg", "webp", "txt", "wav", "mp3", "m4a"],
             accept_multiple_files=True,
             key="up_cons",
         )
@@ -3256,7 +3407,7 @@ elif pagina == "🗓️ Consultas Ambulatoriais":
     if gerar_cons:
         anexos_audio = extrair_anexo_audio(audio_cons)
         if not anotacoes.strip() and not anexos_cons and not anexos_audio:
-            st.warning("Cole as anotações da consulta, grave um áudio ou anexe um arquivo.")
+            st.warning("Cole as anotações da consulta, cole um print (`Ctrl + V`), grave um áudio ou anexe um arquivo.")
         else:
             prefs_prompt = construir_preferencias_prompt(incluir_assinatura=True)
             precep_txt = (
@@ -3378,9 +3529,10 @@ elif pagina == "🧠 Copiloto Clínico IA":
             placeholder="Ex.: Parecer para Nefrologia sobre início de diálise / Calcular risco cirúrgico RCRI / Focar em profilaxia de TEV...",
         )
         audio_cop = bloco_entrada_audio("copiloto")
+        legenda_cola_print()
         anexos_cop = st.file_uploader(
-            "Anexar exames, evoluções ou prints (opcional):",
-            type=["pdf", "png", "jpg", "jpeg", "txt", "wav", "mp3", "m4a"],
+            "Cole (`Ctrl + V`) ou anexe exames, evoluções ou prints:",
+            type=["pdf", "png", "jpg", "jpeg", "webp", "txt", "wav", "mp3", "m4a"],
             accept_multiple_files=True,
             key="up_cop",
         )
@@ -3393,7 +3545,7 @@ elif pagina == "🧠 Copiloto Clínico IA":
     if rodar_cop:
         anexos_audio = extrair_anexo_audio(audio_cop)
         if not dados_copiloto.strip() and not anexos_cop and not anexos_audio:
-            st.warning("Cole os dados do caso, grave um áudio ou anexe um arquivo.")
+            st.warning("Cole os dados do caso, cole um print (`Ctrl + V`), grave um áudio ou anexe um arquivo.")
         else:
             extra_txt = f"\nDIRECIONAMENTO ESPECÍFICO DO USUÁRIO: {pedido_extra_cop.strip()}\n" if pedido_extra_cop.strip() else ""
             prefs_prompt = construir_preferencias_prompt(incluir_assinatura=False)
@@ -3433,6 +3585,7 @@ elif pagina == "📂 Acervo de Modelos":
             "Adicionar novos modelos ao acervo:",
             type=["pdf", "docx", "txt"],
             accept_multiple_files=True,
+            key="up_acervo",
         )
         if novos:
             for arq in novos:
