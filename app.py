@@ -677,318 +677,295 @@ def aplicar_css_dinamico(prefs: dict):
     pad_top = "1.1rem" if compacto else "1.8rem"
     hdr_pad = "0.95rem 1.25rem" if compacto else "1.25rem 1.55rem"
 
-    st.markdown(
-        f"""
-        <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
-        :root {{
-            --hu-primary: {pal['primary']};
-            --hu-accent: {pal['accent']};
-            --hu-soft: {pal['soft']};
-            --hu-soft-strong: {pal['soft_strong']};
-            --hu-border: {pal['border']};
-            --hu-glow: {pal['glow']};
-        }}
-
-        /* Tipografia moderna (mantendo fonte mono nos blocos de código) */
-        html, body, [class*="css"], .stApp {{
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        }}
-        code, pre, [data-testid="stCode"] code {{
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
-        }}
-
-        /* Remove barra arco-íris/vermelha do topo e rodapé padrão */
-        [data-testid="stDecoration"] {{
-            display: none !important;
-        }}
-        footer {{
-            visibility: hidden;
-        }}
-
-        /* Container principal elegante */
-        .block-container {{
-            padding-top: {pad_top};
-            padding-bottom: 3.5rem;
-            max-width: 1160px;
-        }}
-
-        /* Cartões nativos com sombra sutil e borda refinada */
-        [data-testid="stVerticalBlockBorderWrapper"] {{
-            border-radius: 16px !important;
-            border: 1px solid var(--hu-border) !important;
-            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04) !important;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }}
-
-        /* Cabeçalho Hero dos módulos */
-        .hu-hero {{
-            padding: {hdr_pad};
-            border-radius: 18px;
-            border: 1px solid var(--hu-border);
-            background: linear-gradient(120deg, var(--hu-soft-strong) 0%, var(--hu-soft) 50%, rgba(255,255,255,0.0) 100%);
-            margin-bottom: 1.25rem;
-            position: relative;
-            overflow: hidden;
-            box-shadow: 0 6px 22px var(--hu-glow);
-        }}
-        .hu-hero-row {{
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 1rem;
-            flex-wrap: wrap;
-        }}
-        .hu-hero-left {{
-            display: flex;
-            align-items: center;
-            gap: 0.9rem;
-        }}
-        .hu-hero-icon {{
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
-            background: var(--hu-primary);
-            color: #FFFFFF;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.45rem;
-            flex-shrink: 0;
-            box-shadow: 0 4px 12px var(--hu-glow);
-        }}
-        .hu-hero h2 {{
-            margin: 0;
-            font-size: 1.45rem;
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            line-height: 1.2;
-        }}
-        .hu-hero p {{
-            margin: 0.3rem 0 0 0;
-            opacity: 0.82;
-            font-size: 0.91rem;
-            line-height: 1.45;
-        }}
-        .hu-badges {{
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.4rem;
-            align-items: center;
-        }}
-        .hu-badge {{
-            display: inline-flex;
-            align-items: center;
-            padding: 0.28rem 0.72rem;
-            border-radius: 999px;
-            background: var(--hu-soft-strong);
-            border: 1px solid var(--hu-border);
-            color: var(--hu-primary);
-            font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 0.01em;
-        }}
-
-        /* Cartão de marca na barra lateral */
-        .hu-sidebar-brand {{
-            padding: 1rem 1rem 0.9rem 1rem;
-            border-radius: 16px;
-            background: linear-gradient(145deg, var(--hu-primary) 0%, var(--hu-accent) 100%);
-            color: #FFFFFF;
-            margin-bottom: 0.9rem;
-            box-shadow: 0 6px 18px var(--hu-glow);
-        }}
-        .hu-sidebar-brand h3 {{
-            margin: 0;
-            font-size: 1.12rem;
-            font-weight: 800;
-            color: #FFFFFF;
-            letter-spacing: -0.01em;
-        }}
-        .hu-sidebar-brand span {{
-            font-size: 0.78rem;
-            color: rgba(255, 255, 255, 0.88);
-            display: block;
-            margin-top: 0.2rem;
-        }}
-        .hu-pill-row {{
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.35rem;
-            margin-top: 0.6rem;
-        }}
-        .hu-pill {{
-            font-size: 0.7rem;
-            font-weight: 600;
-            padding: 0.16rem 0.52rem;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.18);
-            color: #FFFFFF;
-            border: 1px solid rgba(255, 255, 255, 0.28);
-        }}
-
-        /* Menu lateral como botões-pílula limpos (esconde a bolinha de rádio na sidebar) */
-        [data-testid="stSidebar"] [role="radiogroup"] {{
-            gap: 0.3rem;
-        }}
-        [data-testid="stSidebar"] [role="radiogroup"] label {{
-            padding: 0.52rem 0.78rem;
-            border-radius: 11px;
-            border: 1px solid transparent;
-            transition: all 0.16s ease;
-            margin-bottom: 0 !important;
-        }}
-        [data-testid="stSidebar"] [role="radiogroup"] label:hover {{
-            background: var(--hu-soft);
-            border-color: var(--hu-border);
-        }}
-        [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
-            background: var(--hu-soft-strong);
-            border: 1px solid var(--hu-border);
-            border-left: 4px solid var(--hu-primary);
-            font-weight: 700;
-        }}
-        [data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {{
-            display: none !important;
-        }}
-
-        /* Troca o vermelho padrão dos widgets nativos pela cor da paleta */
-        [data-baseweb="radio"] input:checked + div,
-        [data-baseweb="checkbox"] input:checked + div {{
-            background-color: var(--hu-primary) !important;
-            border-color: var(--hu-primary) !important;
-        }}
-        .stTabs [data-baseweb="tab-list"] {{
-            gap: 0.45rem;
-            border-bottom: 1px solid var(--hu-border);
-        }}
-        .stTabs [data-baseweb="tab"] {{
-            border-radius: 10px 10px 0 0;
-            padding: 0.5rem 1rem;
-            font-weight: 600;
-        }}
-        .stTabs [aria-selected="true"] {{
-            color: var(--hu-primary) !important;
-            background: var(--hu-soft) !important;
-        }}
-        .stTabs [data-baseweb="tab-highlight"] {{
-            background-color: var(--hu-primary) !important;
-        }}
-
-        /* Inputs e File Uploader mais agradáveis */
-        textarea, input[type="text"] {{
-            border-radius: 11px !important;
-        }}
-        [data-testid="stFileUploaderDropzone"] {{
-            border-radius: 13px !important;
-            border: 1.5px dashed var(--hu-border) !important;
-            background: var(--hu-soft) !important;
-        }}
-
-        /* Botões modernos */
-        div.stButton > button[kind="primary"] {{
-            background: linear-gradient(135deg, var(--hu-primary) 0%, var(--hu-accent) 100%);
-            border: none;
-            color: #FFFFFF;
-            border-radius: 11px;
-            font-weight: 700;
-            padding: 0.62rem 1.1rem;
-            box-shadow: 0 4px 12px var(--hu-glow);
-            transition: all 0.16s ease;
-        }}
-        div.stButton > button[kind="primary"]:hover {{
-            filter: brightness(1.06);
-            transform: translateY(-1px);
-            box-shadow: 0 6px 16px var(--hu-glow);
-        }}
-        div.stButton > button[kind="secondary"] {{
-            border-radius: 10px;
-            font-weight: 600;
-            border: 1px solid var(--hu-border);
-            transition: all 0.15s ease;
-        }}
-        div.stButton > button[kind="secondary"]:hover {{
-            border-color: var(--hu-primary);
-            background: var(--hu-soft);
-        }}
-        div.stDownloadButton > button {{
-            border-radius: 10px;
-            font-weight: 600;
-        }}
-
-        /* Cards explicativos do Copiloto Clínico */
-        .cop-card {{
-            border-radius: 14px;
-            padding: 0.85rem 0.95rem;
-            border: 1.5px solid var(--hu-border);
-            background: var(--hu-soft);
-            min-height: 118px;
-            margin-bottom: 0.45rem;
-            transition: all 0.15s ease;
-        }}
-        .cop-card-active {{
-            border: 2px solid var(--hu-primary);
-            background: var(--hu-soft-strong);
-            box-shadow: 0 5px 16px var(--hu-glow);
-        }}
-        .cop-card-title {{
-            font-weight: 700;
-            font-size: 0.95rem;
-            margin-bottom: 0.3rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.4rem;
-        }}
-        .cop-card-desc {{
-            font-size: 0.81rem;
-            opacity: 0.86;
-            line-height: 1.42;
-            margin: 0;
-        }}
-        .cop-active-banner {{
-            padding: 0.8rem 1rem;
-            border-radius: 12px;
-            border-left: 4px solid var(--hu-primary);
-            background: var(--hu-soft);
-            margin-bottom: 0.8rem;
-            font-size: 0.86rem;
-            line-height: 1.5;
-        }}
-        </style>
-        """,
-        unsafe_allow_html=True,
+    css = textwrap.dedent(
+        f"""<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+:root {{
+    --hu-primary: {pal['primary']};
+    --hu-accent: {pal['accent']};
+    --hu-soft: {pal['soft']};
+    --hu-soft-strong: {pal['soft_strong']};
+    --hu-border: {pal['border']};
+    --hu-glow: {pal['glow']};
+}}
+html, body, [class*="css"], .stApp {{
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}}
+code, pre, [data-testid="stCode"] code {{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+}}
+[data-testid="stDecoration"] {{
+    display: none !important;
+}}
+footer {{
+    visibility: hidden;
+}}
+.block-container {{
+    padding-top: {pad_top};
+    padding-bottom: 3.5rem;
+    max-width: 1160px;
+}}
+[data-testid="stVerticalBlockBorderWrapper"] {{
+    border-radius: 16px !important;
+    border: 1px solid var(--hu-border) !important;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04) !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}}
+.hu-hero {{
+    padding: {hdr_pad};
+    border-radius: 18px;
+    border: 1px solid var(--hu-border);
+    background: linear-gradient(120deg, var(--hu-soft-strong) 0%, var(--hu-soft) 50%, rgba(255,255,255,0.0) 100%);
+    margin-bottom: 1.25rem;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 6px 22px var(--hu-glow);
+}}
+.hu-hero-row {{
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}}
+.hu-hero-left {{
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}}
+.hu-hero-icon {{
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: var(--hu-primary);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px var(--hu-glow);
+}}
+.hu-hero h2 {{
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}}
+.hu-hero p {{
+    margin: 0.3rem 0 0 0;
+    opacity: 0.82;
+    font-size: 0.91rem;
+    line-height: 1.45;
+}}
+.hu-badges {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+}}
+.hu-badge {{
+    display: inline-flex;
+    align-items: center;
+    padding: 0.22rem 0.68rem;
+    border-radius: 999px;
+    background: var(--hu-soft-strong);
+    border: 1px solid var(--hu-border);
+    color: var(--hu-primary);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}}
+.hu-sidebar-brand {{
+    padding: 1rem 1rem 0.9rem 1rem;
+    border-radius: 16px;
+    background: linear-gradient(145deg, var(--hu-primary) 0%, var(--hu-accent) 100%);
+    color: #FFFFFF;
+    margin-bottom: 0.9rem;
+    box-shadow: 0 6px 18px var(--hu-glow);
+}}
+.hu-sidebar-brand h3 {{
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: #FFFFFF;
+    letter-spacing: -0.01em;
+}}
+.hu-sidebar-brand span {{
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.88);
+    display: block;
+    margin-top: 0.2rem;
+}}
+.hu-pill-row {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.6rem;
+}}
+.hu-pill {{
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.16rem 0.52rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+}}
+[data-testid="stSidebar"] [role="radiogroup"] {{
+    gap: 0.32rem;
+}}
+[data-testid="stSidebar"] [role="radiogroup"] label {{
+    padding: 0.52rem 0.78rem;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    transition: all 0.16s ease;
+    margin-bottom: 0 !important;
+    width: 100%;
+}}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {{
+    background: var(--hu-soft);
+    border-color: var(--hu-border);
+}}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
+    background: var(--hu-soft-strong);
+    border: 1px solid var(--hu-border);
+    border-left: 4px solid var(--hu-primary);
+    font-weight: 700;
+}}
+[data-testid="stSidebar"] [data-baseweb="radio"] > div:first-child,
+[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {{
+    display: none !important;
+}}
+[data-baseweb="radio"] input:checked + div,
+[data-baseweb="checkbox"] input:checked + div {{
+    background-color: var(--hu-primary) !important;
+    border-color: var(--hu-primary) !important;
+}}
+.stTabs [data-baseweb="tab-list"] {{
+    gap: 0.45rem;
+    border-bottom: 1px solid var(--hu-border);
+}}
+.stTabs [data-baseweb="tab"] {{
+    border-radius: 10px 10px 0 0;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+}}
+.stTabs [aria-selected="true"] {{
+    color: var(--hu-primary) !important;
+    background: var(--hu-soft) !important;
+}}
+.stTabs [data-baseweb="tab-highlight"] {{
+    background-color: var(--hu-primary) !important;
+}}
+textarea, input[type="text"] {{
+    border-radius: 11px !important;
+}}
+[data-testid="stFileUploaderDropzone"] {{
+    border-radius: 13px !important;
+    border: 1.5px dashed var(--hu-border) !important;
+    background: var(--hu-soft) !important;
+}}
+div.stButton > button[kind="primary"] {{
+    background: linear-gradient(135deg, var(--hu-primary) 0%, var(--hu-accent) 100%);
+    border: none;
+    color: #FFFFFF;
+    border-radius: 11px;
+    font-weight: 700;
+    padding: 0.62rem 1.1rem;
+    box-shadow: 0 4px 12px var(--hu-glow);
+    transition: all 0.16s ease;
+}}
+div.stButton > button[kind="primary"]:hover {{
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px var(--hu-glow);
+}}
+div.stButton > button[kind="secondary"] {{
+    border-radius: 10px;
+    font-weight: 600;
+    border: 1px solid var(--hu-border);
+    transition: all 0.15s ease;
+}}
+div.stButton > button[kind="secondary"]:hover {{
+    border-color: var(--hu-primary);
+    background: var(--hu-soft);
+}}
+div.stDownloadButton > button {{
+    border-radius: 10px;
+    font-weight: 600;
+}}
+.cop-card {{
+    border-radius: 14px;
+    padding: 0.9rem 1rem;
+    border: 1.5px solid var(--hu-border);
+    background: var(--hu-soft);
+    min-height: 132px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    margin-bottom: 0.5rem;
+    box-sizing: border-box;
+    transition: all 0.15s ease;
+}}
+.cop-card-active {{
+    border: 2px solid var(--hu-primary);
+    background: var(--hu-soft-strong);
+    box-shadow: 0 5px 16px var(--hu-glow);
+}}
+.cop-card-title {{
+    font-weight: 700;
+    font-size: 0.94rem;
+    margin-bottom: 0.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+}}
+.cop-card-desc {{
+    font-size: 0.81rem;
+    opacity: 0.86;
+    line-height: 1.44;
+    margin: 0;
+}}
+.cop-active-banner {{
+    padding: 0.85rem 1.05rem;
+    border-radius: 12px;
+    border-left: 4px solid var(--hu-primary);
+    background: var(--hu-soft);
+    margin-bottom: 0.85rem;
+    font-size: 0.86rem;
+    line-height: 1.55;
+}}
+</style>"""
     )
+    st.markdown(css, unsafe_allow_html=True)
 
 
 def cabecalho_modulo(icone: str, titulo: str, subtitulo: str, badge: str = ""):
     prefs = st.session_state["prefs"]
     badges_html = ""
     if badge:
-        badges_html += f"<span class='hu-badge'>{badge}</span>"
+        badges_html += f'<span class="hu-badge">{badge}</span>'
     if prefs.get("estilo_detalhe") and prefs["estilo_detalhe"] != "Equilibrado":
-        badges_html += f"<span class='hu-badge'>Estilo: {prefs['estilo_detalhe']}</span>"
+        badges_html += f'<span class="hu-badge">Estilo: {prefs["estilo_detalhe"]}</span>'
     if prefs.get("caixa_alta"):
-        badges_html += "<span class='hu-badge'>CAIXA ALTA</span>"
+        badges_html += '<span class="hu-badge">CAIXA ALTA</span>'
 
-    st.markdown(
-        f"""
-        <div class="hu-hero">
-            <div class="hu-hero-row">
-                <div class="hu-hero-left">
-                    <div class="hu-hero-icon">{icone}</div>
-                    <div>
-                        <h2>{titulo}</h2>
-                        <p>{subtitulo}</p>
-                    </div>
-                </div>
-                <div class="hu-badges">{badges_html}</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    html_hero = (
+        '<div class="hu-hero">'
+        '<div class="hu-hero-row">'
+        '<div class="hu-hero-left">'
+        f'<div class="hu-hero-icon">{icone}</div>'
+        f'<div><h2>{titulo}</h2><p>{subtitulo}</p></div>'
+        '</div>'
+        f'<div class="hu-badges">{badges_html}</div>'
+        '</div>'
+        '</div>'
     )
+    st.markdown(html_hero, unsafe_allow_html=True)
 
 
 def registrar_historico(modulo: str, titulo: str, texto: str):
@@ -2495,7 +2472,7 @@ def renderizar_saida_editavel(
             )
 
         if habilitar_atalhos_clinicos:
-            st.markdown("<div style='height:0.35rem;'></div>", unsafe_allow_html=True)
+            st.markdown('<div style="height:0.35rem;"></div>', unsafe_allow_html=True)
             st.caption("🔗 Continuar fluxo com este texto:")
             a1, a2, a3 = st.columns(3)
             with a1:
@@ -2529,19 +2506,17 @@ if not api_key:
 with st.sidebar:
     perfil_label = prefs.get("nome_profissional") or "Documentação Clínica & Prescrições"
     crm_label = f" • {prefs['crm_matricula']}" if prefs.get("crm_matricula") else ""
-    st.markdown(
-        f"""
-        <div class="hu-sidebar-brand">
-            <h3>🏥 Assistente HU-UFMA</h3>
-            <span>{perfil_label}{crm_label}</span>
-            <div class="hu-pill-row">
-                <span class="hu-pill">{prefs['paleta']}</span>
-                <span class="hu-pill">{prefs['estilo_detalhe']}</span>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    html_brand = (
+        '<div class="hu-sidebar-brand">'
+        '<h3>🏥 Assistente HU-UFMA</h3>'
+        f'<span>{perfil_label}{crm_label}</span>'
+        '<div class="hu-pill-row">'
+        f'<span class="hu-pill">{prefs["paleta"]}</span>'
+        f'<span class="hu-pill">{prefs["estilo_detalhe"]}</span>'
+        '</div>'
+        '</div>'
     )
+    st.markdown(html_brand, unsafe_allow_html=True)
 
     pagina = st.radio(
         "Navegação",
@@ -2609,7 +2584,7 @@ if pagina == "🩺 Evoluções (CM / CC)":
         with col_e2:
             data_evolucao = st.date_input("Data da evolução:", value=date.today(), format="DD/MM/YYYY")
         with col_e3:
-            st.markdown("<div style='height: 1.7rem;'></div>", unsafe_allow_html=True)
+            st.markdown('<div style="height: 1.7rem;"></div>', unsafe_allow_html=True)
             contar_dia_adm = st.checkbox("Contar dia da admissão como 1º DIH", value=False)
 
         modelo_nome, modelo_bytes = seletor_modelo_recolhido(
@@ -2934,7 +2909,7 @@ elif pagina == "💊 Receituários":
                 horizontal=True,
             )
         with col_r2:
-            st.markdown("<div style='height: 1.5rem;'></div>", unsafe_allow_html=True)
+            st.markdown('<div style="height: 1.5rem;"></div>', unsafe_allow_html=True)
             checar_interacoes = st.checkbox(
                 "🛡️ Auditar interações medicamentosas",
                 value=True,
@@ -3213,7 +3188,7 @@ elif pagina == "🗓️ Consultas Ambulatoriais":
 
 
 # ---------------------------------------------------------------------------
-# MÓDULO 6: COPILOTO CLÍNICO IA (CARDS EXPLICATIVOS)
+# MÓDULO 6: COPILOTO CLÍNICO IA (CARDS EXPLICATIVOS CORRIGIDOS)
 # ---------------------------------------------------------------------------
 elif pagina == "🧠 Copiloto Clínico IA":
     consumir_prefill("_prefill_copiloto", "inp_copiloto")
@@ -3225,7 +3200,6 @@ elif pagina == "🧠 Copiloto Clínico IA":
         badge="6 Ferramentas Clínicas",
     )
 
-    # Grade 3x2 de cartões explicativos clicáveis
     st.markdown("##### Selecione a habilidade que deseja usar:")
     modo_atual_id = st.session_state.get("copiloto_modo_id", COPILOTO_MODOS[0]["id"])
 
@@ -3234,20 +3208,15 @@ elif pagina == "🧠 Copiloto Clínico IA":
         for col_idx, modo in enumerate(COPILOTO_MODOS[linha_idx : linha_idx + 3]):
             ativo = modo["id"] == modo_atual_id
             classe_card = "cop-card cop-card-active" if ativo else "cop-card"
-            selo_ativo = "<span class='hu-badge'>Ativo</span>" if ativo else ""
+            selo_ativo = '<span class="hu-badge">Ativo</span>' if ativo else ""
             with cols_cop[col_idx]:
-                st.markdown(
-                    f"""
-                    <div class="{classe_card}">
-                        <div class="cop-card-title">
-                            <span>{modo['icone']} {modo['titulo']}</span>
-                            {selo_ativo}
-                        </div>
-                        <p class="cop-card-desc">{modo['resumo']}</p>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
+                html_card = (
+                    f'<div class="{classe_card}">'
+                    f'<div class="cop-card-title"><span>{modo["icone"]} {modo["titulo"]}</span>{selo_ativo}</div>'
+                    f'<p class="cop-card-desc">{modo["resumo"]}</p>'
+                    '</div>'
                 )
+                st.markdown(html_card, unsafe_allow_html=True)
                 if st.button(
                     "✅ Selecionado" if ativo else "Usar esta função",
                     key=f"btn_cop_modo_{modo['id']}",
@@ -3261,16 +3230,14 @@ elif pagina == "🧠 Copiloto Clínico IA":
 
     st.markdown("")
     with st.container(border=True):
-        st.markdown(
-            f"""
-            <div class="cop-active-banner">
-                <strong>{modo_sel['icone']} Modo ativo: {modo_sel['titulo']}</strong><br>
-                <span>📥 <strong>O que enviar:</strong> {modo_sel['entrada']}</span> &nbsp;•&nbsp;
-                <span>📤 <strong>O que você recebe:</strong> {modo_sel['entrega']}</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
+        html_banner = (
+            '<div class="cop-active-banner">'
+            f'<strong>{modo_sel["icone"]} Modo ativo: {modo_sel["titulo"]}</strong><br>'
+            f'<span>📥 <strong>O que enviar:</strong> {modo_sel["entrada"]}</span> &nbsp;•&nbsp; '
+            f'<span>📤 <strong>O que você recebe:</strong> {modo_sel["entrega"]}</span>'
+            '</div>'
         )
+        st.markdown(html_banner, unsafe_allow_html=True)
 
         dados_copiloto = st.text_area(
             "Cole a evolução, exames, prescrição ou descreva o caso:",
@@ -3356,7 +3323,7 @@ elif pagina == "📂 Acervo de Modelos":
                 c1, c2, c3 = st.columns([5.2, 1.8, 0.8])
                 with c1:
                     st.markdown(
-                        f"{icone_ext} **{arq.name}**  \n<span style='font-size:0.8rem;opacity:0.7;'>{ext.lstrip('.').upper()} • {tamanho_kb:.1f} KB</span>",
+                        f'{icone_ext} **{arq.name}**  \n<span style="font-size:0.8rem;opacity:0.7;">{ext.lstrip(".").upper()} • {tamanho_kb:.1f} KB</span>',
                         unsafe_allow_html=True,
                     )
                 with c2:
