@@ -3121,19 +3121,35 @@ elif pagina == "📋 Documentos Administrativos":
                     st.session_state["out_doc_adm"] = texto
                     st.session_state["arq_doc_adm"] = None
                     registrar_historico("Documentos", tipo_doc, texto)
+                    kv_doc = _parse_campos_chave_valor(texto)
+                    nome_pac_doc = _sanitizar_nome_paciente(kv_doc.get("NOME DO PACIENTE") or kv_doc.get("NOME") or "")
+                    slug_pac = re.sub(r"[^A-Z0-9]+", "_", nome_pac_doc.upper()).strip("_")
+
+                    if tipo_doc == "APAC (FOR.GAS.243)":
+                        base_nome_saida = f"APAC_{slug_pac}" if slug_pac else "APAC_PREENCHIDA"
+                        titulo_saida_doc = f"APAC - {nome_pac_doc.upper()}" if nome_pac_doc else tipo_doc
+                    else:
+                        base_nome_saida = f"PREENCHIDO_{Path(modelo_nome).stem}" if modelo_nome else "documento_administrativo"
+                        titulo_saida_doc = tipo_doc
+
+                    st.session_state["base_nome_doc_adm"] = base_nome_saida
+                    st.session_state["titulo_doc_adm"] = titulo_saida_doc
+
                     if not eh_texto_corrido and modelo_nome and modelo_bytes:
                         dados_id_vazio = {"DATA": data_doc}
-                        if modelo_nome.lower().endswith(".docx"):
+                        ext_mod = Path(modelo_nome).suffix.lower()
+                        nome_final_arq = f"{base_nome_saida}{ext_mod}"
+                        if ext_mod == ".docx":
                             st.session_state["arq_doc_adm"] = preencher_docx_modelo(
                                 modelo_bytes, texto, dados_id_vazio, api_key, cidade_uf=prefs["cidade_uf"]
                             )
-                            st.session_state["arq_doc_adm_nome"] = f"PREENCHIDO_{modelo_nome}"
-                        elif modelo_nome.lower().endswith(".pdf"):
+                            st.session_state["arq_doc_adm_nome"] = nome_final_arq
+                        elif ext_mod == ".pdf":
                             pdf_full, _ = preencher_pdf_original(
                                 modelo_nome, modelo_bytes, texto, dados_id_vazio, api_key, cidade_uf=prefs["cidade_uf"]
                             )
                             st.session_state["arq_doc_adm"] = pdf_full
-                            st.session_state["arq_doc_adm_nome"] = f"PREENCHIDO_{modelo_nome}"
+                            st.session_state["arq_doc_adm_nome"] = nome_final_arq
                 except Exception as e:
                     st.error(f"Erro: {e}")
 
@@ -3149,7 +3165,12 @@ elif pagina == "📋 Documentos Administrativos":
             use_container_width=True,
         )
 
-    renderizar_saida_editavel("out_doc_adm", tipo_doc, "documento_administrativo", api_key=api_key)
+    renderizar_saida_editavel(
+        "out_doc_adm",
+        st.session_state.get("titulo_doc_adm", tipo_doc),
+        st.session_state.get("base_nome_doc_adm", "documento_administrativo"),
+        api_key=api_key,
+    )
 
 
 # ---------------------------------------------------------------------------
