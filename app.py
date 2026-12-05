@@ -2956,7 +2956,7 @@ if pagina == "🛏️ Meus Pacientes":
                         '{\n'
                         '  "leito": "número/código do leito ou vazio",\n'
                         '  "identificacao": "nome completo + idade do paciente (ex: Maria de Lourdes Rodrigues, 54a)",\n'
-                        '  "prontuario": "número do prontuário ou vazio",\n'
+                        '  "prontuario": "APENAS OS DÍGITOS NUMÉRICOS do prontuário, sem letras ou prefixos como P, Pront ou barras (ex: se estiver P7744820 ou Pront: 1649584/5, extraia apenas 7744820 ou 16495845) ou vazio",\n'
                         '  "enfermaria": "nome do setor/enfermaria (ex: Cardiologia, UTI Cardiológica, Clínica Médica, Clínica Cirúrgica, Neurologia, etc.)",\n'
                         '  "data_admissao": "AAAA-MM-DD se encontrada no texto ou vazio",\n'
                         '  "ultima_evolucao": "evolução clínica estruturada ou resumo organizado do caso",\n'
@@ -2973,6 +2973,8 @@ if pagina == "🛏️ Meus Pacientes":
                             raw_json = chamar_ia(api_key, prompt_extr_pac, arqs_p, json_mode=True, temperature=0.1)
                             extraido = json.loads(raw_json)
                             if isinstance(extraido, dict):
+                                if extraido.get("prontuario"):
+                                    extraido["prontuario"] = _only_digits(extraido["prontuario"])
                                 if editando:
                                     for k_c in ("leito", "identificacao", "prontuario", "enfermaria", "data_admissao", "ultima_evolucao", "prescricao_vigente", "exames_recentes", "pendencias"):
                                         if extraido.get(k_c):
