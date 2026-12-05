@@ -2961,7 +2961,7 @@ if pagina == "🛏️ Meus Pacientes":
                         '  "data_admissao": "AAAA-MM-DD se encontrada no texto ou vazio",\n'
                         '  "ultima_evolucao": "evolução clínica estruturada ou resumo organizado do caso",\n'
                         '  "prescricao_vigente": "lista vertical com UMA medicação por linha usando \\n, informando dose, via e posologia. Liste PRIMEIRO apenas as medicações EM USO ATUAL (ex: - Sinvastatina 40mg VO 1x/dia\\n- Omeprazol 40mg VO 12/12h). Se e SOMENTE SE houver medicações suspensas, pule uma linha e crie um bloco separado abaixo com o título SUSPENSAS: seguido das medicações suspensas uma abaixo da outra (ex: \\n\\nSUSPENSAS:\\n- Upadacitinibe 15mg VO 1x/dia (suspenso em DD/MM)\\n- Enoxaparina 0,5mL SC 12/12h)",\n'
-                        '  "exames_recentes": "resumo vertical dos exames por data usando \\n (ex: LAB (04/12): Hb 9,2 | Leuco 8.400 | Cr 1,1)",\n'
+                        '  "exames_recentes": "lista vertical em tópicos começando com - (hífen), TUDO EM LETRAS MAIÚSCULAS, com UM exame ou data por linha usando \\n e separando os parâmetros SEMPRE com / (barra) em vez de | (ex: - LAB (03/12/26): HB 5,4 / HT 16,6 / VCM 97,0 / LEUC 15.380 / CR 1,1\\n- ECOTT (01/12/26): FE 62% / SEM ALTERAÇÕES SEGMENTARES\\n- TC DE ABDOME (28/11/26): LESÃO EXPANSIVA EM RIM ESQUERDO) ou vazio se não houver",\n'
                         '  "pendencias": "lista vertical em tópicos com UMA pendência por linha usando \\n (ex: - Checar resultado de hemoculturas\\n- Aguardar parecer da Urologia\\n- Solicitar AngioTC de tórax) ou vazio se não houver"\n'
                         '}\n'
                         "Não invente dados ausentes.\n\n"
@@ -2975,6 +2975,17 @@ if pagina == "🛏️ Meus Pacientes":
                             if isinstance(extraido, dict):
                                 if extraido.get("prontuario"):
                                     extraido["prontuario"] = _only_digits(extraido["prontuario"])
+                                    if extraido.get("exames_recentes"):
+                                linhas_ex = []
+                                for ln in str(extraido["exames_recentes"]).splitlines():
+                                    ln_limpa = ln.strip().replace("|", "/").upper()
+                                    if not ln_limpa:
+                                        continue
+                                    ln_limpa = re.sub(r"\s*/\s*", " / ", ln_limpa)
+                                    if not ln_limpa.startswith("-"):
+                                        ln_limpa = f"- {ln_limpa}"
+                                    linhas_ex.append(ln_limpa)
+                                extraido["exames_recentes"] = "\n".join(linhas_ex)
                                 if editando:
                                     for k_c in ("leito", "identificacao", "prontuario", "enfermaria", "data_admissao", "ultima_evolucao", "prescricao_vigente", "exames_recentes", "pendencias"):
                                         if extraido.get(k_c):
