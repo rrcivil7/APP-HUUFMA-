@@ -2773,6 +2773,21 @@ def renderizar_saida_editavel(
                 use_container_width=True,
                 key=f"dl_docx_{chave_estado}",
             )
+            if chave_estado == "out_evolucao":
+                if st.button(
+                    "⬆️ Mandar esta evolução para a Referência (usar como base atual do dia)",
+                    key="btn_mandar_para_referencia",
+                    type="primary",
+                    use_container_width=True,
+                ):
+                    st.session_state["_prefill_ev_ref"] = texto_editado
+                    st.session_state["_prefill_ev_hoje"] = ""
+                    pac_vinc = st.session_state.get("paciente_ativo_ev")
+                    if pac_vinc:
+                        pdb.atualizar_evolucao_paciente(pac_vinc["id"], texto_editado)
+                        st.session_state["paciente_ativo_ev"]["ultima_evolucao"] = texto_editado
+                    st.toast("✅ Evolução enviada para a caixa de Referência (à esquerda)!")
+                    st.rerun()
 
         if habilitar_atalhos_clinicos:
             st.markdown('<div style="height:0.35rem;"></div>', unsafe_allow_html=True)
@@ -3461,21 +3476,7 @@ elif pagina == "🩺 Evoluções (CM / CC)":
                 except Exception as e:
                     st.error(f"Erro: {e}")
 
-    if st.session_state.get("out_evolucao"):
-        if st.button(
-            "📌 Manter como evolução atual (parcial do dia — usar como base para próximas atualizações)",
-            key="btn_manter_evolucao_parcial",
-            type="primary",
-            use_container_width=True,
-        ):
-            texto_atual = st.session_state["out_evolucao"]
-            st.session_state["_prefill_ev_ref"] = texto_atual
-            st.session_state["_prefill_ev_hoje"] = ""
-            if pac_ev_atual:
-                pdb.atualizar_evolucao_paciente(pac_ev_atual["id"], texto_atual)
-                st.session_state["paciente_ativo_ev"]["ultima_evolucao"] = texto_atual
-            st.toast("📌 Evolução parcial definida como base atual! Adicione novas alterações na caixa da direita.")
-            st.rerun()
+    
 elif pagina == "🧪 Extrator de Exames":
     consumir_prefill("_prefill_ex_texto", "inp_texto_exames")
     cabecalho_modulo(
