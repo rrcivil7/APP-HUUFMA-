@@ -813,17 +813,35 @@ def aplicar_css_dinamico(prefs: dict):
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root {{
     --hu-primary: {pal['primary']};
-    --hu-accent: {pal['accent']};
-    --hu-soft: {pal['soft']};
-    --hu-soft-strong: {pal['soft_strong']};
-    --hu-border: {pal['border']};
-    --hu-glow: {pal['glow']};
+    --hu-accent: #38BDF8;
+    --hu-bg: #0B1120;
+    --hu-card: #131C31;
+    --hu-input: #0F172A;
+    --hu-border: #2D3B55;
+    --hu-border-strong: #475569;
+    --hu-text: #E2E8F0;
+    --hu-muted: #94A3B8;
 }}
 html, body, [class*="css"], .stApp {{
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: var(--hu-bg) !important;
+    color: var(--hu-text) !important;
+}}
+[data-testid="stHeader"] {{
+    background-color: rgba(11, 17, 32, 0.85) !important;
+}}
+[data-testid="stSidebar"] {{
+    background-color: #0F172A !important;
+    border-right: 1px solid var(--hu-border) !important;
 }}
 code, pre, [data-testid="stCode"] code {{
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    color: #F1F5F9 !important;
+}}
+[data-testid="stCode"] pre {{
+    background-color: #0F172A !important;
+    border: 1.5px solid var(--hu-border-strong) !important;
+    border-radius: 10px !important;
 }}
 [data-testid="stDecoration"] {{
     display: none !important;
@@ -836,18 +854,21 @@ footer {{
     padding-bottom: 3.5rem;
     max-width: 1220px;
 }}
+/* Cartões principais bem destacados do fundo */
 [data-testid="stVerticalBlockBorderWrapper"] {{
     border-radius: 14px !important;
-    border: 1.5px solid rgba(148, 163, 184, 0.38) !important;
-    background-color: rgba(148, 163, 184, 0.04) !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08) !important;
+    border: 1.5px solid var(--hu-border) !important;
+    background-color: var(--hu-card) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
 }}
+/* Cabeçalho de cada módulo */
 .hu-hero {{
     padding: {hdr_pad};
     border-radius: 16px;
-    border: 1.5px solid rgba(148, 163, 184, 0.42);
-    background: linear-gradient(120deg, var(--hu-soft-strong) 0%, rgba(148, 163, 184, 0.08) 100%);
-    margin-bottom: 1.1rem;
+    border: 1.5px solid #334155;
+    background: linear-gradient(125deg, #16243E 0%, #11192E 100%);
+    margin-bottom: 1.15rem;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
 }}
 .hu-hero-row {{
     display: flex;
@@ -865,7 +886,7 @@ footer {{
     width: 44px;
     height: 44px;
     border-radius: 12px;
-    background: var(--hu-primary);
+    background: linear-gradient(135deg, var(--hu-primary) 0%, #0284C7 100%);
     color: #FFFFFF;
     display: flex;
     align-items: center;
@@ -877,11 +898,12 @@ footer {{
     margin: 0;
     font-size: 1.38rem;
     font-weight: 800;
+    color: #F8FAFC !important;
     line-height: 1.25;
 }}
 .hu-hero p {{
     margin: 0.25rem 0 0 0;
-    opacity: 0.88;
+    color: #CBD5E1 !important;
     font-size: 0.9rem;
 }}
 .hu-badges {{
@@ -892,39 +914,44 @@ footer {{
 .hu-badge {{
     display: inline-flex;
     align-items: center;
-    padding: 0.24rem 0.7rem;
+    padding: 0.25rem 0.75rem;
     border-radius: 999px;
-    background: var(--hu-primary);
-    color: #FFFFFF;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #7DD3FC !important;
     font-size: 0.74rem;
     font-weight: 700;
 }}
+/* Faixas de título de cada seção (PASSO 1, REFERÊNCIA, NOVIDADES) */
 .hu-step-title {{
     font-size: 0.95rem;
     font-weight: 800;
+    color: #F8FAFC !important;
     letter-spacing: 0.01em;
-    padding: 0.35rem 0.75rem;
-    border-left: 4px solid var(--hu-accent);
-    background: rgba(148, 163, 184, 0.12);
+    padding: 0.45rem 0.8rem;
+    border-left: 4px solid #38BDF8;
+    background: #1E293B;
     border-radius: 0 8px 8px 0;
-    margin-bottom: 0.65rem;
+    margin-bottom: 0.7rem;
 }}
+/* Marca na barra lateral */
 .hu-sidebar-brand {{
     padding: 0.95rem;
     border-radius: 14px;
-    background: linear-gradient(145deg, var(--hu-primary) 0%, var(--hu-accent) 100%);
+    background: linear-gradient(145deg, #0E5A8A 0%, #0284C7 100%);
     color: #FFFFFF;
     margin-bottom: 0.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.15);
 }}
 .hu-sidebar-brand h3 {{
     margin: 0;
     font-size: 1.1rem;
     font-weight: 800;
-    color: #FFFFFF;
+    color: #FFFFFF !important;
 }}
 .hu-sidebar-brand span {{
     font-size: 0.78rem;
-    color: rgba(255, 255, 255, 0.92);
+    color: rgba(255, 255, 255, 0.92) !important;
     display: block;
     margin-top: 0.2rem;
 }}
@@ -939,50 +966,87 @@ footer {{
     font-weight: 600;
     padding: 0.15rem 0.5rem;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.22);
-    color: #FFFFFF;
+    background: rgba(15, 23, 42, 0.35);
+    color: #FFFFFF !important;
 }}
+/* Botões de navegação do menu lateral */
 [data-testid="stSidebar"] [role="radiogroup"] {{
-    gap: 0.35rem;
+    gap: 0.38rem;
 }}
 [data-testid="stSidebar"] [role="radiogroup"] label {{
     padding: 0.55rem 0.8rem;
     border-radius: 10px;
-    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: #131C31;
+    border: 1px solid #26334D;
     margin-bottom: 0 !important;
     width: 100%;
+    transition: all 0.15s ease;
+}}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {{
+    background: #1E293B;
+    border-color: #38BDF8;
 }}
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
-    background: var(--hu-soft-strong);
-    border: 1.5px solid var(--hu-accent);
-    border-left: 5px solid var(--hu-accent);
+    background: rgba(56, 189, 248, 0.16);
+    border: 1.5px solid #38BDF8;
+    border-left: 5px solid #38BDF8;
     font-weight: 700;
 }}
 [data-testid="stSidebar"] [data-baseweb="radio"] > div:first-child,
 [data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {{
     display: none !important;
 }}
-textarea, input[type="text"] {{
+/* Caixas de texto, inputs e expanders com fundo escuro suave e letra bem legível */
+textarea, input[type="text"], input[type="password"], [data-baseweb="select"] > div {{
+    background-color: var(--hu-input) !important;
+    color: #F1F5F9 !important;
     border-radius: 10px !important;
-    border: 1.5px solid rgba(148, 163, 184, 0.42) !important;
+    border: 1.5px solid var(--hu-border-strong) !important;
+}}
+textarea:focus, input[type="text"]:focus {{
+    border-color: #38BDF8 !important;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25) !important;
+}}
+[data-testid="stExpander"] {{
+    background-color: #162033 !important;
+    border: 1px solid var(--hu-border) !important;
+    border-radius: 12px !important;
 }}
 [data-testid="stFileUploaderDropzone"] {{
     border-radius: 12px !important;
-    border: 1.5px dashed rgba(148, 163, 184, 0.55) !important;
-    background: rgba(148, 163, 184, 0.08) !important;
+    border: 1.5px dashed #475569 !important;
+    background: #0F172A !important;
 }}
+/* Botões de ação */
 div.stButton > button[kind="primary"] {{
-    background: linear-gradient(135deg, var(--hu-primary) 0%, var(--hu-accent) 100%);
-    border: none;
-    color: #FFFFFF;
-    border-radius: 10px;
-    font-weight: 700;
-    padding: 0.65rem 1.1rem;
+    background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%) !important;
+    border: none !important;
+    color: #FFFFFF !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    padding: 0.65rem 1.1rem !important;
+    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important;
+}}
+div.stButton > button[kind="primary"]:hover {{
+    filter: brightness(1.08);
 }}
 div.stButton > button[kind="secondary"] {{
-    border-radius: 10px;
-    font-weight: 600;
-    border: 1.5px solid rgba(148, 163, 184, 0.42);
+    background-color: #1E293B !important;
+    color: #E2E8F0 !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    border: 1.5px solid #334155 !important;
+}}
+div.stButton > button[kind="secondary"]:hover {{
+    border-color: #38BDF8 !important;
+    background-color: #263349 !important;
+}}
+div.stDownloadButton > button {{
+    background-color: #1E293B !important;
+    color: #E2E8F0 !important;
+    border: 1.5px solid #334155 !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
 }}
 </style>"""
     )
