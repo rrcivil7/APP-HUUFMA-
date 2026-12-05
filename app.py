@@ -2371,11 +2371,20 @@ def renderizar_saida_editavel(
     habilitar_atalhos_clinicos: bool = False,
 ):
     pending_key = f"_pending_{chave_estado}"
+    prev_key = f"_prev_{chave_estado}"
+    ref_status_key = f"_ref_status_{chave_estado}"
+    clear_inp_key = f"_clear_inp_{chave_estado}"
+
     if pending_key in st.session_state:
         st.session_state[chave_estado] = st.session_state.pop(pending_key)
 
+    if st.session_state.pop(clear_inp_key, False):
+        st.session_state[f"inp_ref_{chave_estado}"] = ""
+
     if chave_estado not in st.session_state or not st.session_state[chave_estado]:
         return
+
+    status_ref = st.session_state.pop(ref_status_key, "")
 
     st.markdown("")
     with st.container(border=True):
@@ -2386,6 +2395,9 @@ def renderizar_saida_editavel(
             txt_atual_len = len(st.session_state[chave_estado])
             st.caption(f"📏 {txt_atual_len} caracteres • {len(st.session_state[chave_estado].splitlines())} linhas")
 
+        if status_ref:
+            st.success(status_ref)
+
         tab_copiar, tab_editar, tab_refinar = st.tabs([
             "📋 Copiar para o AGHU (1 clique)",
             "✏️ Editar manualmente",
@@ -2394,7 +2406,7 @@ def renderizar_saida_editavel(
 
         with tab_editar:
             texto_editado = st.text_area(
-                "Edite livremente (as alterações refletem na aba de cópia e no download):",
+                "Edite livremente (as alterações refletem imediatamente na cópia e no download):",
                 key=chave_estado,
                 height=350,
             )
@@ -2417,19 +2429,30 @@ def renderizar_saida_editavel(
                     acao_rapida = "Corrija erros de português, digitação, concordância e padronize abreviações médicas preservando integralmente a estrutura."
             with r4:
                 if st.button("🔠 CAIXA ALTA", key=f"ref_up_{chave_estado}", use_container_width=True):
+                    st.session_state[prev_key] = texto_editado
                     st.session_state[pending_key] = texto_editado.upper()
+                    st.session_state[ref_status_key] = "✅ Texto convertido para CAIXA ALTA! Confira e copie abaixo."
                     st.rerun()
 
             instrucao_custom = st.text_input(
                 "Ou peça um ajuste específico à IA:",
                 key=f"inp_ref_{chave_estado}",
-                placeholder="Ex.: Adicionar furosemida 40mg na conduta 2, remover pendência do eco, mudar data para 05/12/2026...",
+                placeholder="Ex.: Ajeite a parte inicial, remova esse 2 sem sentido, adicione furosemida 40mg na conduta...",
             )
-            if st.button("✨ Aplicar ajuste personalizado", key=f"btn_ref_custom_{chave_estado}", type="primary"):
-                if instrucao_custom.strip():
-                    acao_rapida = instrucao_custom.strip()
-                else:
-                    st.warning("Escreva qual ajuste você quer aplicar.")
+
+            col_btn_ref1, col_btn_ref2 = st.columns([3, 1.3])
+            with col_btn_ref1:
+                if st.button("✨ Aplicar ajuste personalizado", key=f"btn_ref_custom_{chave_estado}", type="primary", use_container_width=True):
+                    if instrucao_custom.strip():
+                        acao_rapida = instrucao_custom.strip()
+                    else:
+                        st.warning("Escreva qual ajuste você quer aplicar.")
+            with col_btn_ref2:
+                if st.session_state.get(prev_key):
+                    if st.button("↩️ Desfazer último ajuste", key=f"btn_undo_{chave_estado}", use_container_width=True):
+                        st.session_state[pending_key] = st.session_state.pop(prev_key)
+                        st.session_state[ref_status_key] = "↩️ Versão anterior restaurada com sucesso."
+                        st.rerun()
 
             if acao_rapida:
                 prompt_ref = (
@@ -2444,12 +2467,19 @@ def renderizar_saida_editavel(
                 )
                 with st.spinner("Refinando texto com IA..."):
                     try:
+                        st.session_state[prev_key] = texto_editado
                         novo_txt = chamar_ia(api_key, prompt_ref, temperature=0.1)
                         registrar_historico("Refinamento IA", f"Ajuste • {titulo_doc}", novo_txt)
                         st.session_state[pending_key] = novo_txt
+                        st.session_state[ref_status_key] = "✅ Ajuste aplicado pela IA! Confira e copie o resultado abaixo."
+                        st.session_state[clear_inp_key] = True
                         st.rerun()
                     except Exception as e:
                         st.error(f"Erro ao refinar: {e}")
+
+            st.divider()
+            st.markdown("**📋 Texto atual atualizado (copie em 1 clique no ícone no canto direito):**")
+            st.code(texto_editado, language=None)
 
         c1, c2 = st.columns(2)
         with c1:
@@ -2561,108 +2591,206 @@ if st.session_state.get("hist_preview"):
 
 
 # ---------------------------------------------------------------------------
-# MÓDULO 1: EVOLUÇÕES DE ENFERMARIA
+# MÓDULO 1: EVOLUÇÕES DE ENFERMARIA + EXTRATOR RÁPIDO DE CONTROLES 24H
 # ---------------------------------------------------------------------------
 if pagina == "🩺 Evoluções (CM / CC)":
+    consumir_prefill("_prefill_ev_dados", "inp_dados_clinicos")
+
     cabecalho_modulo(
         "🩺",
         "Evoluções de Enfermaria",
-        "Consolide evolução prévia, controles de 24h, áudio ditado, exame físico e exames no padrão limpo para o AGHU.",
-        badge="Clínica Médica & Cirúrgica",
+        "Consolide a evolução completa para o AGHU ou extraia rapidamente apenas os controles de 24h já formatados.",
+        badge="CM • CC • Controles 24h",
     )
 
-    with st.container(border=True):
-        idx_enf_padrao = 0 if prefs.get("enfermaria_padrao") == "Clínica Médica" else 1
-        col_e1, col_e2, col_e3 = st.columns([2, 1.2, 1.4])
-        with col_e1:
-            enfermaria = st.radio(
-                "Enfermaria:",
-                ["Clínica Médica", "Clínica Cirúrgica"],
-                index=idx_enf_padrao,
+    tab_ev_completa, tab_so_controles = st.tabs([
+        "🩺 Evolução Completa (CM / CC)",
+        "📊 Extrair Apenas Controles 24h",
+    ])
+
+    # ---- SUBABA 1: EVOLUÇÃO COMPLETA ----
+    with tab_ev_completa:
+        with st.container(border=True):
+            idx_enf_padrao = 0 if prefs.get("enfermaria_padrao") == "Clínica Médica" else 1
+            col_e1, col_e2, col_e3 = st.columns([2, 1.2, 1.4])
+            with col_e1:
+                enfermaria = st.radio(
+                    "Enfermaria:",
+                    ["Clínica Médica", "Clínica Cirúrgica"],
+                    index=idx_enf_padrao,
+                    horizontal=True,
+                )
+            with col_e2:
+                data_evolucao = st.date_input("Data da evolução:", value=date.today(), format="DD/MM/YYYY")
+            with col_e3:
+                st.markdown('<div style="height: 1.7rem;"></div>', unsafe_allow_html=True)
+                contar_dia_adm = st.checkbox("Contar dia da admissão como 1º DIH", value=False)
+
+            modelo_nome, modelo_bytes = seletor_modelo_recolhido(
+                "evolucao",
+                "Usar modelo de evolução personalizado (opcional)",
+                ["docx", "pdf", "txt"],
+            )
+
+            modelo_padrao_ativo = MODELO_PADRAO_CM if enfermaria == "Clínica Médica" else MODELO_PADRAO_CC
+            if not modelo_nome:
+                with st.expander(f"👁️ Visualizar estrutura padrão ({enfermaria})", expanded=False):
+                    st.code(modelo_padrao_ativo, language=None)
+
+        with st.container(border=True):
+            dados_clinicos = st.text_area(
+                "Dados clínicos (evolução anterior, controles 24h, exame físico, exames e condutas):",
+                key="inp_dados_clinicos",
+                height=215,
+                placeholder="Cole aqui a evolução anterior, sinais vitais, exames recentes e atualizações do dia...",
+            )
+            audio_ev = bloco_entrada_audio("evolucao")
+            anexos_extra = st.file_uploader(
+                "Anexar exames, prescrições ou áudios de apoio (opcional):",
+                type=["pdf", "png", "jpg", "jpeg", "txt", "wav", "mp3", "m4a"],
+                accept_multiple_files=True,
+                key="up_ev_extra",
+            )
+            gerar_ev = st.button("✨ Gerar Evolução", type="primary", use_container_width=True)
+
+        if gerar_ev:
+            anexos_audio = extrair_anexo_audio(audio_ev)
+            if not dados_clinicos.strip() and not anexos_extra and not anexos_audio:
+                st.warning("Informe os dados clínicos, grave um áudio ou anexe algum arquivo.")
+            else:
+                info_dias = calcular_dih_e_dpo(dados_clinicos, data_evolucao, contar_dia_adm)
+                prefs_prompt = construir_preferencias_prompt(incluir_assinatura=True)
+                if modelo_nome and modelo_bytes:
+                    instrucao_estrutura = "Siga EXATAMENTE a estrutura, cabeçalhos e seções do arquivo de modelo anexado."
+                else:
+                    instrucao_estrutura = (
+                        f"Siga EXATAMENTE a estrutura, símbolos (#, >>>), ordem das seções e formatação do modelo abaixo:\n\n"
+                        f"{modelo_padrao_ativo}"
+                    )
+
+                prompt = (
+                    f"Você é um assistente médico do HU-UFMA elaborando uma evolução de {enfermaria} pronta para colar no AGHU.\n"
+                    f"{instrucao_estrutura}\n\n"
+                    f"CÁLCULO DE DIAS DE INTERNAÇÃO (OBRIGATÓRIO PREENCHER NO CABEÇALHO):\n{info_dias}\n\n"
+                    "Regras obrigatórias:\n"
+                    f"{REGRA_NOME_OBRIGATORIA}\n"
+                    "- NUNCA coloque códigos CID-10 (como I10, E03.9, A04.7, I21.1, etc.) em nenhuma linha da evolução. Escreva apenas o nome clínico dos diagnósticos.\n"
+                    "- SEMPRE preencha quantos dias de internação (Nº DIH) no cabeçalho usando o cálculo acima.\n"
+                    "- Mesmo se os dados de entrada (ou o áudio ditado) estiverem fora de ordem, reorganize cada informação exatamente na seção e ordem do modelo.\n"
+                    "- Ordene os exames laboratoriais e de imagem do mais antigo para o mais recente.\n"
+                    "- Mantenha exatamente os marcadores '#' e '>>>' do modelo (não converta para negrito ** ou tabelas, e nunca adicione linhas '--- FIM ---').\n"
+                    "- NUNCA escreva '[COMPLETAR]', '[SEXO]', '[CIDADE-UF]' ou qualquer texto entre colchetes para campos ausentes: quando uma informação não tiver sido fornecida, deixe apenas o espaço em branco limpo após os dois pontos (ex.: 'ALERGIAS: ') e não invente achados clínicos.\n"
+                    "- Se uma subseção de exames (como >>> SOROLOGIAS E MICROBIOLOGIA:) não tiver nenhum exame informado, omita essa subseção vazia.\n"
+                    f"{prefs_prompt}\n\n"
+                    f"DADOS DO PACIENTE / EVOLUÇÃO:\n{dados_clinicos}"
+                )
+                arquivos = (
+                    ([(modelo_nome, modelo_bytes)] if modelo_nome and modelo_bytes else [])
+                    + [(f.name, f.getvalue()) for f in anexos_extra or []]
+                    + anexos_audio
+                )
+                with st.spinner("Consolidando evolução..."):
+                    try:
+                        out_txt = chamar_ia(api_key, prompt, arquivos, temperature=0.1)
+                        st.session_state["out_evolucao"] = out_txt
+                        registrar_historico("Evoluções", f"Evolução • {enfermaria}", out_txt)
+                    except Exception as e:
+                        st.error(f"Erro: {e}")
+
+        renderizar_saida_editavel(
+            "out_evolucao",
+            f"Evolução - {enfermaria}",
+            "evolucao_huufma",
+            api_key=api_key,
+            habilitar_atalhos_clinicos=True,
+        )
+
+    # ---- SUBABA 2: EXTRAIR APENAS CONTROLES 24H ----
+    with tab_so_controles:
+        with st.container(border=True):
+            formato_ctrl = st.radio(
+                "Formato de saída dos controles:",
+                [
+                    "Compacto 1 linha (# CONTROLES — padrão rápido)",
+                    "Bloco completo da evolução (# CONTROLES 24H:)",
+                ],
                 horizontal=True,
             )
-        with col_e2:
-            data_evolucao = st.date_input("Data da evolução:", value=date.today(), format="DD/MM/YYYY")
-        with col_e3:
-            st.markdown('<div style="height: 1.7rem;"></div>', unsafe_allow_html=True)
-            contar_dia_adm = st.checkbox("Contar dia da admissão como 1º DIH", value=False)
 
-        modelo_nome, modelo_bytes = seletor_modelo_recolhido(
-            "evolucao",
-            "Usar modelo de evolução personalizado (opcional)",
-            ["docx", "pdf", "txt"],
-        )
+            texto_controles = st.text_area(
+                "Cole aqui os controles / sinais vitais brutos do AGHU ou anotações da enfermagem:",
+                height=190,
+                placeholder="Ex.: Cole a tabela de sinais vitais das últimas 24h (TAX, FC, FR, PA, SpO2, HGT, diurese, evacuações, balanço hídrico)...",
+                key="inp_controles_brutos",
+            )
+            audio_ctrl = bloco_entrada_audio("controles", "🎙️ Ditar controles por áudio (opcional)")
+            anexos_ctrl = st.file_uploader(
+                "Ou envie print/foto/PDF da folha de controles do AGHU (opcional):",
+                type=["pdf", "png", "jpg", "jpeg", "webp", "txt", "wav", "mp3", "m4a"],
+                accept_multiple_files=True,
+                key="up_controles",
+            )
+            gerar_ctrl = st.button("📊 Extrair e Formatar Controles", type="primary", use_container_width=True)
 
-        modelo_padrao_ativo = MODELO_PADRAO_CM if enfermaria == "Clínica Médica" else MODELO_PADRAO_CC
-        if not modelo_nome:
-            with st.expander(f"👁️ Visualizar estrutura padrão ({enfermaria})", expanded=False):
-                st.code(modelo_padrao_ativo, language=None)
-
-    with st.container(border=True):
-        dados_clinicos = st.text_area(
-            "Dados clínicos (evolução anterior, controles 24h, exame físico, exames e condutas):",
-            height=215,
-            placeholder="Cole aqui a evolução anterior, sinais vitais, exames recentes e atualizações do dia...",
-        )
-        audio_ev = bloco_entrada_audio("evolucao")
-        anexos_extra = st.file_uploader(
-            "Anexar exames, prescrições ou áudios de apoio (opcional):",
-            type=["pdf", "png", "jpg", "jpeg", "txt", "wav", "mp3", "m4a"],
-            accept_multiple_files=True,
-        )
-        gerar_ev = st.button("✨ Gerar Evolução", type="primary", use_container_width=True)
-
-    if gerar_ev:
-        anexos_audio = extrair_anexo_audio(audio_ev)
-        if not dados_clinicos.strip() and not anexos_extra and not anexos_audio:
-            st.warning("Informe os dados clínicos, grave um áudio ou anexe algum arquivo.")
-        else:
-            info_dias = calcular_dih_e_dpo(dados_clinicos, data_evolucao, contar_dia_adm)
-            prefs_prompt = construir_preferencias_prompt(incluir_assinatura=True)
-            if modelo_nome and modelo_bytes:
-                instrucao_estrutura = "Siga EXATAMENTE a estrutura, cabeçalhos e seções do arquivo de modelo anexado."
+        if gerar_ctrl:
+            anexos_audio_ctrl = extrair_anexo_audio(audio_ctrl)
+            if not texto_controles.strip() and not anexos_ctrl and not anexos_audio_ctrl:
+                st.warning("Cole os controles, grave um áudio ou anexe um print/PDF da folha de controles.")
             else:
-                instrucao_estrutura = (
-                    f"Siga EXATAMENTE a estrutura, símbolos (#, >>>), ordem das seções e formatação do modelo abaixo:\n\n"
-                    f"{modelo_padrao_ativo}"
+                if formato_ctrl.startswith("Compacto"):
+                    regra_formato_ctrl = (
+                        "Entregue EXATAMENTE no formato compacto abaixo (texto puro, sem comentários introdutórios ou finais):\n\n"
+                        "# CONTROLES\n"
+                        "TAX: [min] - [max]°C FC: [min]-[max] BPM FR: [min]-[max] IRPM PS: [min]-[max] MMHG PD: [min]-[max] MMHG SO2: [min]-[max]%\n\n"
+                        "Regras:\n"
+                        "- Calcule com precisão cirúrgica o valor mínimo e máximo de cada sinal vital nas 24h (se houver apenas 1 valor ou todos iguais, coloque o valor único sem repetir intervalo).\n"
+                        "- Separe PA em PS (sistólica) e PD (diastólica) com min-max em MMHG.\n"
+                        "- Se houver registros de HGT/glicemia capilar, acrescente uma linha logo abaixo: HGT: [min]-[max] mg/dL (ou os valores registrados).\n"
+                        "- Se houver registros de diurese, evacuações, flatos ou balanço hídrico, acrescente uma linha curta logo abaixo (ex.: DIURESE: ... | EVACUACOES: ... | BH: ...). Se não houver, NÃO invente e omita essas linhas extras.\n"
+                        "- Omita qualquer parâmetro que não conste nos dados enviados.\n"
+                        "- Sem Markdown (** ou tabelas)."
+                    )
+                else:
+                    regra_formato_ctrl = (
+                        "Entregue EXATAMENTE no formato de bloco da evolução abaixo (texto puro, sem comentários introdutórios ou finais):\n\n"
+                        "# CONTROLES 24H:\n"
+                        "- PA: [min]-[max] x [min]-[max] mmHg (ou PS / PD) | FC: [min]-[max] bpm | FR: [min]-[max] irpm | TAX: [min]-[max] °C | SPO2: [min]-[max]%\n"
+                        "- GLICEMIAS (HGT): [min]-[max] mg/dL (incluir esta linha apenas se houver HGT informado)\n"
+                        "- DIURESE: [valor] | EVACUACOES: [valor] | BALANCO HIDRICO: [valor] (deixe em branco após os dois pontos o que não foi informado, ou omita a linha se nenhum dos três constar)\n\n"
+                        "Regras:\n"
+                        "- Calcule com precisão os valores mínimos e máximos encontrados nas 24h.\n"
+                        "- Nunca invente valores ausentes e não use Markdown (** ou tabelas)."
+                    )
+
+                prompt_ctrl = (
+                    "Você é um assistente médico do HU-UFMA especialista em extração de controles de enfermagem de 24h para evolução no AGHU.\n"
+                    f"{regra_formato_ctrl}\n\n"
+                    f"DADOS / CONTROLES ENVIADOS:\n{texto_controles}"
                 )
+                arquivos_c = [(f.name, f.getvalue()) for f in anexos_ctrl or []] + anexos_audio_ctrl
+                with st.spinner("Extraindo faixas e formatando controles..."):
+                    try:
+                        out_c = chamar_ia(api_key, prompt_ctrl, arquivos_c, temperature=0.05)
+                        st.session_state["out_controles"] = out_c
+                        registrar_historico("Controles 24h", "Extração de Controles 24h", out_c)
+                    except Exception as e:
+                        st.error(f"Erro: {e}")
 
-            prompt = (
-                f"Você é um assistente médico do HU-UFMA elaborando uma evolução de {enfermaria} pronta para colar no AGHU.\n"
-                f"{instrucao_estrutura}\n\n"
-                f"CÁLCULO DE DIAS DE INTERNAÇÃO (OBRIGATÓRIO PREENCHER NO CABEÇALHO):\n{info_dias}\n\n"
-                "Regras obrigatórias:\n"
-                f"{REGRA_NOME_OBRIGATORIA}\n"
-                "- NUNCA coloque códigos CID-10 (como I10, E03.9, A04.7, I21.1, etc.) em nenhuma linha da evolução. Escreva apenas o nome clínico dos diagnósticos.\n"
-                "- SEMPRE preencha quantos dias de internação (Nº DIH) no cabeçalho usando o cálculo acima.\n"
-                "- Mesmo se os dados de entrada (ou o áudio ditado) estiverem fora de ordem, reorganize cada informação exatamente na seção e ordem do modelo.\n"
-                "- Ordene os exames laboratoriais e de imagem do mais antigo para o mais recente.\n"
-                "- Mantenha exatamente os marcadores '#' e '>>>' do modelo (não converta para negrito ** ou tabelas, e nunca adicione linhas '--- FIM ---').\n"
-                "- NUNCA escreva '[COMPLETAR]', '[SEXO]', '[CIDADE-UF]' ou qualquer texto entre colchetes para campos ausentes: quando uma informação não tiver sido fornecida, deixe apenas o espaço em branco limpo após os dois pontos (ex.: 'ALERGIAS: ') e não invente achados clínicos.\n"
-                "- Se uma subseção de exames (como >>> SOROLOGIAS E MICROBIOLOGIA:) não tiver nenhum exame informado, omita essa subseção vazia.\n"
-                f"{prefs_prompt}\n\n"
-                f"DADOS DO PACIENTE / EVOLUÇÃO:\n{dados_clinicos}"
-            )
-            arquivos = (
-                ([(modelo_nome, modelo_bytes)] if modelo_nome and modelo_bytes else [])
-                + [(f.name, f.getvalue()) for f in anexos_extra or []]
-                + anexos_audio
-            )
-            with st.spinner("Consolidando evolução..."):
-                try:
-                    out_txt = chamar_ia(api_key, prompt, arquivos, temperature=0.1)
-                    st.session_state["out_evolucao"] = out_txt
-                    registrar_historico("Evoluções", f"Evolução • {enfermaria}", out_txt)
-                except Exception as e:
-                    st.error(f"Erro: {e}")
+        if st.session_state.get("out_controles"):
+            if st.button("➕ Anexar esses controles na aba Evolução Completa", key="btn_ctrl_to_ev", use_container_width=True):
+                atual_ev = st.session_state.get("inp_dados_clinicos", "").strip()
+                novo_ev = f"{atual_ev}\n\n{st.session_state['out_controles']}".strip() if atual_ev else st.session_state["out_controles"]
+                st.session_state["_prefill_ev_dados"] = novo_ev
+                st.toast("Controles enviados para o campo da Evolução Completa!")
+                st.rerun()
 
-    renderizar_saida_editavel(
-        "out_evolucao",
-        f"Evolução - {enfermaria}",
-        "evolucao_huufma",
-        api_key=api_key,
-        habilitar_atalhos_clinicos=True,
-    )
+        renderizar_saida_editavel(
+            "out_controles",
+            "Controles 24h",
+            "controles_24h",
+            api_key=api_key,
+            habilitar_atalhos_clinicos=False,
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -3188,7 +3316,7 @@ elif pagina == "🗓️ Consultas Ambulatoriais":
 
 
 # ---------------------------------------------------------------------------
-# MÓDULO 6: COPILOTO CLÍNICO IA (CARDS EXPLICATIVOS CORRIGIDOS)
+# MÓDULO 6: COPILOTO CLÍNICO IA
 # ---------------------------------------------------------------------------
 elif pagina == "🧠 Copiloto Clínico IA":
     consumir_prefill("_prefill_copiloto", "inp_copiloto")
