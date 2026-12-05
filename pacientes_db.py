@@ -4,6 +4,21 @@ from datetime import date, datetime, timezone
 import streamlit as st
 from supabase import Client, create_client
 
+SETORES_HOSPITALARES_PADRAO = [
+    "Cardiologia",
+    "UTI Cardiológica",
+    "Clínica Médica",
+    "Clínica Cirúrgica",
+    "Neurologia",
+    "Nefrologia",
+    "Pneumologia",
+    "Gastroenterologia",
+    "Geriatria",
+    "Ortopedia",
+    "UTI Geral",
+    "Pronto-Socorro / Emergência",
+]
+
 
 def _obter_credenciais_supabase() -> tuple[str, str]:
     url = os.getenv("SUPABASE_URL", "")
@@ -134,7 +149,7 @@ def salvar_paciente(dados: dict, paciente_id: str | None = None) -> dict:
         "leito": (dados.get("leito") or "").strip().upper(),
         "identificacao": (dados.get("identificacao") or "").strip(),
         "prontuario": (dados.get("prontuario") or "").strip(),
-        "enfermaria": dados.get("enfermaria") or "Clínica Médica",
+        "enfermaria": (dados.get("enfermaria") or "Clínica Médica").strip(),
         "data_admissao": (
             dados["data_admissao"].isoformat()
             if isinstance(dados.get("data_admissao"), date)
@@ -178,38 +193,29 @@ def salvar_paciente(dados: dict, paciente_id: str | None = None) -> dict:
     return (res.data or [registro])[0]
 
 
-def atualizar_evolucao_paciente(paciente_id: str, nova_evolucao: str):
+def atualizar_campos_paciente(paciente_id: str, campos: dict):
+    campos_limpos = {k: v for k, v in campos.items() if v is not None}
+    campos_limpos["updated_at"] = datetime.now(timezone.utc).isoformat()
+
     if usando_modo_sem_login():
         for item in st.session_state.get("pacientes_locais", []):
             if item["id"] == paciente_id:
-                item["ultima_evolucao"] = nova_evolucao.strip()
+                item.update(campos_limpos)
         return
 
     client = get_supabase_client()
     user = usuario_logado()
     if not client or not user:
         return
-    client.table("pacientes").update({
-        "ultima_evolucao": nova_evolucao.strip(),
-        "updated_at": datetime.now(timezone.utc).isoformat(),
-    }).eq("id", paciente_id).eq("user_id", user["id"]).execute()
+    client.table("pacientes").update(campos_limpos).eq("id", paciente_id).eq("user_id", user["id"]).execute()
+
+
+def atualizar_evolucao_paciente(paciente_id: str, nova_evolucao: str):
+    atualizar_campos_paciente(paciente_id, {"ultima_evolucao": nova_evolucao.strip()})
 
 
 def alterar_status_paciente(paciente_id: str, novo_status: str):
-    if usando_modo_sem_login():
-        for item in st.session_state.get("pacientes_locais", []):
-            if item["id"] == paciente_id:
-                item["status"] = novo_status
-        return
-
-    client = get_supabase_client()
-    user = usuario_logado()
-    if not client or not user:
-        return
-    client.table("pacientes").update({
-        "status": novo_status,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
-    }).eq("id", paciente_id).eq("user_id", user["id"]).execute()
+    atualizar_campos_paciente(paciente_id, {"status": novo_status})
 
 
 def excluir_paciente(paciente_id: str):
@@ -225,9 +231,9 @@ def excluir_paciente(paciente_id: str):
     client.table("pacientes").delete().eq("id", paciente_id).eq("user_id", user["id"]).execute()
 
 
-def montar_texto_prefill_evolucao(pac: dict) -> str:
+def montar_contexto_completo_paciente(pac: dict, rascunho_meio_termo: str = "") -> str:
     blocos = []
-    cab = f"LEITO: {pac.get('leito', '')}"
+    cab = f"SETOR/ENFERMARIA: {pac.get('enfermaria', '')} | LEITO: {pac.get('leito', '')}"
     if pac.get("prontuario"):
         cab += f" | PRONTUARIO: {pac['prontuario']}"
     if pac.get("identificacao"):
@@ -241,12 +247,13 @@ def montar_texto_prefill_evolucao(pac: dict) -> str:
     blocos.append(cab)
 
     if pac.get("ultima_evolucao"):
-        blocos.append(f"--- ULTIMA EVOLUCAO ---\n{pac['ultima_evolucao']}")
+        blocos.append(f"--- ULTIMA EVOLUCAO SALVA ---\n{pac['ultima_evolucao']}")
+    if rascunho_meio_termo.strip():
+        blocos.append(f"--- EVOLUCAO INTERMEDIARIA / ATUALIZACOES DO DIA (MEIO-TERMO) ---\n{rascunho_meio_termo.strip()}")
     if pac.get("prescricao_vigente"):
         blocos.append(f"--- PRESCRICAO VIGENTE ---\n{pac['prescricao_vigente']}")
     if pac.get("exames_recentes"):
         blocos.append(f"--- EXAMES RECENTES ---\n{pac['exames_recentes']}")
     if pac.get("pendencias"):
         blocos.append(f"--- PENDENCIAS ANTERIORES ---\n{pac['pendencias']}")
-    blocos.append("--- ATUALIZACOES / CONTROLES / EXAME FISICO DE HOJE ---\n")
     return "\n\n".join(blocos)
