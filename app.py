@@ -3202,11 +3202,11 @@ else:
             else:
                 cols_grade = st.columns(2) if modo_vis_pac == "🗂️ Cards em 2 Colunas" else None
                 for idx_p, pac in enumerate(pacientes):
-                    pid = pac["id"]
+pid = pac["id"]
                     rasc_key = f"rascunho_dia_{pid}"
                     if rasc_key not in st.session_state:
                         st.session_state[rasc_key] = ""
-    
+
                     dih_txt = ""
                     if pac.get("data_admissao"):
                         try:
@@ -3215,9 +3215,9 @@ else:
                             dih_txt = f"{dih_n}º DIH (Adm {dt_adm.strftime('%d/%m')})"
                         except ValueError:
                             pass
-    
-                titulo_pac = f"🛏️ Leito {pac['leito']} – {pac['identificacao']} ({pac.get('enfermaria', 'Sem setor')})" + (f" • {dih_txt}" if dih_txt else "")
-                with (cols_grade[idx_p % 2] if cols_grade else st.container()), (st.expander(titulo_pac, expanded=expandir_todos) if modo_vis_pac == "📋 Lista Compacta (Minimizável)" else st.container(border=True)):
+
+                    titulo_pac = f"🛏️ Leito {pac['leito']} – {pac['identificacao']} ({pac.get('enfermaria', 'Sem setor')})" + (f" • {dih_txt}" if dih_txt else "")
+                    with (cols_grade[idx_p % 2] if cols_grade else st.container()), (st.expander(titulo_pac, expanded=expandir_todos) if modo_vis_pac == "📋 Lista Compacta (Minimizável)" else st.container(border=True)):
                         # Cabeçalho do Cartão do Paciente
                         ch_info, ch_btns = st.columns([4, 1.4])
                         with ch_info:
@@ -3229,7 +3229,7 @@ else:
                             )
                             if pac.get("pendencias"):
                                 st.caption(f"📌 **Pendências:** {pac['pendencias']}")
-    
+
                         with ch_btns:
                             cb_e1, cb_e2, cb_e3 = st.columns(3)
                             with cb_e1:
@@ -3245,7 +3245,7 @@ else:
                                 if st.button("🗑️", key=f"dl_{pid}", help="Excluir paciente", use_container_width=True):
                                     pdb.excluir_paciente(pid)
                                     st.rerun()
-    
+
                         # ----------------------------------------------------------
                         # CAIXA MEIO-TERMO: EVOLUÇÃO EM CONSTRUÇÃO / ATUALIZAÇÕES DO DIA
                         # ----------------------------------------------------------
@@ -3287,20 +3287,20 @@ else:
                                     if st.button("🧹 Limpar rascunho", key=f"btn_clr_rasc_{pid}", use_container_width=True):
                                         st.session_state[rasc_key] = ""
                                         st.rerun()
-    
+
                             st.text_area(
                                 "Rascunho intermediário do dia (editável livremente — vai junto ao clicar em Evoluir Hoje):",
                                 key=rasc_key,
                                 height=115,
                                 placeholder="O resumo dinâmico das novidades de hoje aparece aqui...",
                             )
-    
+
                         # ----------------------------------------------------------
                         # BARRA DE FERRAMENTAS DO PACIENTE (TODAS AS ABAS EM 1 CLIQUE)
                         # ----------------------------------------------------------
                         st.caption("⚡ **Ações rápidas com os dados deste paciente:**")
                         contexto_pac = pdb.montar_contexto_completo_paciente(pac, st.session_state[rasc_key])
-    
+
                         ac1, ac2, ac3, ac4, ac5 = st.columns(5)
                         with ac1:
                             if st.button("🩺 Evoluir Hoje", key=f"go_ev_{pid}", type="primary", use_container_width=True):
@@ -3325,6 +3325,7 @@ else:
                             if st.button("🧠 Copiloto IA", key=f"go_cop_{pid}", use_container_width=True):
                                 st.session_state["paciente_ativo_geral"] = pac
                                 navegar_com_dados("🧠 Copiloto Clínico IA", "_prefill_copiloto", contexto_pac)
+
 elif pagina == "🩺 Evoluções (CM / CC)":
     consumir_prefill("_prefill_ev_ref", "inp_ev_referencia")
     consumir_prefill("_prefill_ev_hoje", "inp_ev_novidades")
