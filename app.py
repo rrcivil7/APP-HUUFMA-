@@ -853,22 +853,43 @@ def legenda_cola_print():
 
 def aplicar_css_dinamico(prefs: dict):
     pal = PALETAS.get(prefs.get("paleta", "Azul Clínico HU-UFMA"), PALETAS["Azul Clínico HU-UFMA"])
+    tema_claro = prefs.get("tema", "Escuro") == "Claro"
     compacto = prefs.get("densidade") == "Compacta"
     pad_top = "2.6rem" if compacto else "3.2rem"
     hdr_pad = "1rem 1.25rem" if compacto else "1.25rem 1.5rem"
+
+    bg_app = pal["light_bg"] if tema_claro else pal["dark_bg"]
+    bg_card = pal["light_card"] if tema_claro else pal["dark_card"]
+    bg_hero = pal["light_hero"] if tema_claro else pal["dark_hero"]
+    cor_accent = pal["accent"] if tema_claro else pal["dark_accent"]
+    cor_texto = "#0F172A" if tema_claro else "#F1F5F9"
+    cor_borda = "rgba(15, 23, 42, 0.14)" if tema_claro else "rgba(148, 163, 184, 0.22)"
 
     css = textwrap.dedent(
         f"""<style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root {{
     --hu-primary: {pal['primary']};
-    --hu-accent: {pal['accent']};
-    --hu-border: rgba(128, 138, 156, 0.28);
+    --hu-accent: {cor_accent};
+    --hu-border: {cor_borda};
     --hu-surface-tint: rgba(128, 138, 156, 0.08);
     --hu-surface-hover: rgba(128, 138, 156, 0.14);
+    --background-color: {bg_app};
+    --secondary-background-color: {bg_card};
+    --text-color: {cor_texto};
 }}
 html, body, [class*="css"] {{
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}}
+[data-testid="stAppViewContainer"] {{
+    background-color: {bg_app};
+    color: {cor_texto};
+}}
+[data-testid="stHeader"] {{
+    background-color: transparent;
+}}
+[data-testid="stSidebar"] {{
+    background-color: {bg_card};
 }}
 [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
     padding-top: 1.2rem !important;
@@ -885,6 +906,7 @@ footer {{
     max-width: 1220px;
 }}
 [data-testid="stVerticalBlockBorderWrapper"] {{
+    background-color: {bg_card};
     border-radius: 14px !important;
     border: 1px solid var(--hu-border) !important;
 }}
@@ -892,7 +914,7 @@ footer {{
     padding: {hdr_pad};
     border-radius: 16px;
     border: 1px solid var(--hu-border);
-    background: var(--secondary-background-color);
+    background: {bg_hero};
     margin-bottom: 1.15rem;
 }}
 .hu-hero-row {{
@@ -2755,9 +2777,10 @@ def renderizar_saida_editavel(
         return
 
     status_ref = st.session_state.pop(ref_status_key, "")
+    if status_ref:
+        st.toast(status_ref)
 
-    st.markdown("")
-    with st.container(border=True):
+    st.markdown("")    with st.container(border=True):
         c_top1, c_top2 = st.columns([3, 1.4])
         with c_top1:
             st.subheader("✅ Resultado Gerado")
@@ -2889,21 +2912,22 @@ def renderizar_saida_editavel(
                 use_container_width=True,
                 key=f"dl_docx_{chave_estado}",
             )
-            if chave_estado == "out_evolucao":
-                if st.button(
-                    "⬆️ Mandar esta evolução para a Referência (usar como base atual do dia)",
-                    key="btn_mandar_para_referencia",
-                    type="primary",
-                    use_container_width=True,
-                ):
-                    st.session_state["_prefill_ev_ref"] = texto_editado
-                    st.session_state["_prefill_ev_hoje"] = ""
-                    pac_vinc = st.session_state.get("paciente_ativo_ev")
-                    if pac_vinc:
-                        pdb.atualizar_evolucao_paciente(pac_vinc["id"], texto_editado)
-                        st.session_state["paciente_ativo_ev"]["ultima_evolucao"] = texto_editado
-                    st.toast("✅ Evolução enviada para a caixa de Referência (à esquerda)!")
-                    st.rerun()
+
+        if chave_estado == "out_evolucao":
+            if st.button(
+                "⬆️ Mandar esta evolução para a Referência (usar como base atual do dia)",
+                key="btn_mandar_para_referencia",
+                type="primary",
+                use_container_width=True,
+            ):
+                st.session_state["_prefill_ev_ref"] = texto_editado
+                st.session_state["_prefill_ev_hoje"] = ""
+                pac_vinc = st.session_state.get("paciente_ativo_ev")
+                if pac_vinc:
+                    pdb.atualizar_evolucao_paciente(pac_vinc["id"], texto_editado)
+                    st.session_state["paciente_ativo_ev"]["ultima_evolucao"] = texto_editado
+                st.toast("✅ Evolução enviada para a caixa de Referência (à esquerda)!")
+                st.rerun()
 
         if habilitar_atalhos_clinicos:
             st.markdown('<div style="height:0.35rem;"></div>', unsafe_allow_html=True)
