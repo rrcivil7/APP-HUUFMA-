@@ -2915,20 +2915,47 @@ def renderizar_saida_editavel(
             )
 
         if chave_estado == "out_evolucao":
-            if st.button(
-                "⬆️ Mandar esta evolução para a Referência (usar como base atual do dia)",
-                key="btn_mandar_para_referencia",
-                type="primary",
-                use_container_width=True,
-            ):
-                st.session_state["_prefill_ev_ref"] = texto_editado
-                st.session_state["_prefill_ev_hoje"] = ""
-                pac_vinc = st.session_state.get("paciente_ativo_ev")
-                if pac_vinc:
-                    pdb.atualizar_evolucao_paciente(pac_vinc["id"], texto_editado)
-                    st.session_state["paciente_ativo_ev"]["ultima_evolucao"] = texto_editado
-                st.toast("✅ Evolução enviada para a caixa de Referência (à esquerda)!")
-                st.rerun()
+            col_ev_b1, col_ev_b2 = st.columns(2)
+            with col_ev_b1:
+                if st.button(
+                    "⬆️ Mandar para Referência (continuar atualizando hoje)",
+                    key="btn_mandar_para_referencia",
+                    use_container_width=True,
+                ):
+                    st.session_state["_prefill_ev_ref"] = texto_editado
+                    st.session_state["_prefill_ev_hoje"] = ""
+                    pac_vinc = st.session_state.get("paciente_ativo_ev")
+                    if pac_vinc:
+                        pdb.atualizar_evolucao_paciente(pac_vinc["id"], texto_editado)
+                        st.session_state["paciente_ativo_ev"]["ultima_evolucao"] = texto_editado
+                    st.toast("🔄 Referência atualizada! Você pode seguir adicionando novidades hoje.")
+                    st.rerun()
+
+            with col_ev_b2:
+                if st.button(
+                    "📌 Fechar Dia & Arquivar Evolução Final",
+                    key="btn_fechar_dia_evolucao",
+                    type="primary",
+                    use_container_width=True,
+                ):
+                    pac_vinc = st.session_state.get("paciente_ativo_ev")
+                    m_dt = re.search(r"(\d{2}/\d{2}/\d{4})", texto_editado)
+                    rotulo_dia = m_dt.group(1) if m_dt else date.today().strftime("%d/%m/%Y")
+
+                    if pac_vinc:
+                        pid_v = pac_vinc["id"]
+                        pdb.atualizar_evolucao_paciente(pid_v, texto_editado)
+                        st.session_state["paciente_ativo_ev"]["ultima_evolucao"] = texto_editado
+                        st.session_state[f"rascunho_dia_{pid_v}"] = ""
+
+                        lt = st.session_state.setdefault("linha_tempo_pacs", {})
+                        hist_pac = lt.setdefault(pid_v, {})
+                        hist_pac[rotulo_dia] = texto_editado
+
+                    st.session_state["_prefill_ev_ref"] = texto_editado
+                    st.session_state["_prefill_ev_hoje"] = ""
+                    st.toast(f"✅ Evolução final de {rotulo_dia} fechada e arquivada para comparação!")
+                    st.rerun()
 
         if habilitar_atalhos_clinicos:
             st.markdown('<div style="height:0.35rem;"></div>', unsafe_allow_html=True)
@@ -3276,7 +3303,7 @@ if pagina == "🛏️ Meus Pacientes":
         todos_pacs_status = pdb.listar_pacientes(status="Internado") + pdb.listar_pacientes(status="Alta")
         setores_existentes = sorted({p.get("enfermaria", "").strip() for p in todos_pacs_status if p.get("enfermaria")})
 
-        flt1, flt2 = st.columns([1.3, 2.2])
+        flt1, flt2, flt3 = st.columns([1.1, 1.5, 1.8])
         with flt1:
             filtro_status = st.radio("Status:", ["Internado", "Alta"], horizontal=True)
         with flt2:
@@ -3284,8 +3311,21 @@ if pagina == "🛏️ Meus Pacientes":
                 "Filtrar por Enfermaria / Setor:",
                 ["Todas"] + setores_existentes,
             )
+        with flt3:
+            busca_pac = st.text_input(
+                "🔎 Buscar leito, nome ou prontuário:",
+                placeholder="Ex.: 1235B, Maria, 1655...",
+            )
 
         pacientes = pdb.listar_pacientes(status=filtro_status, enfermaria=filtro_setor)
+        if busca_pac.strip():
+            termo_b = busca_pac.strip().lower()
+            pacientes = [
+                p for p in pacientes
+                if termo_b in (p.get("leito") or "").lower()
+                or termo_b in (p.get("identificacao") or "").lower()
+                or termo_b in (p.get("prontuario") or "").lower()
+            ]
         if not pacientes:
             st.info("Nenhum paciente cadastrado neste filtro. Use **➕ Adicionar Paciente / Leito** acima.")
         else:
@@ -3428,7 +3468,17 @@ if pagina == "🛏️ Meus Pacientes":
                                     height=115,
                                     placeholder="O resumo dinâmico das novidades de hoje aparece aqui...",
                                 )
-
+                        hist_dias_pac = st.session_state.get("linha_tempo_pacs", {}).get(pid, {})
+                        if hist_dias_pac:
+                            datas_disp = list(hist_dias_pac.keys())
+                            st.caption(f"📅 **Evoluções fechadas nesta sessão ({len(datas_disp)}):** {', '.join(datas_disp)}")
+                            if len(datas_disp) >= 2:
+                                if st.button(f"📈 Analisar Evolução Comparativa ({datas_disp[0]} → {datas_disp[-1]})", key=f"cmp_dias_{pid}", use_container_width=True):
+                                    dossie_dias = "\n\n".join(
+                                        f"=== DIA {dt_k} ===\n{txt_k}" for dt_k, txt_k in hist_dias_pac.items()
+                                    )
+                                    st.session_state["paciente_ativo_geral"] = pac
+                                    navegar_com_dados("🧠 Copiloto Clínico IA", "_prefill_copiloto", dossie_dias)
                         # ----------------------------------------------------------
                         # BARRA DE FERRAMENTAS DO PACIENTE (TODAS AS ABAS EM 1 CLIQUE)
                         # ----------------------------------------------------------
@@ -3689,7 +3739,27 @@ elif pagina == "🧪 Extrator de Exames":
         "Extraia exames laboratoriais, ECOTT e laudos de imagem de PDFs, prints (`Ctrl + V`) ou texto bruto no formato compacto separado por barras (/).",
         badge="Lab • ECOTT • Imagem",
     )
-
+    pac_ex_atual = st.session_state.get("paciente_ativo_geral")
+    anexar_exames_antigos = True
+    if pac_ex_atual:
+        with st.container(border=True):
+            be1, be2, be3 = st.columns([3.2, 1.5, 1])
+            with be1:
+                st.markdown(
+                    f"🛏️ **Paciente vinculado:** Leito **{pac_ex_atual.get('leito', '')}** — "
+                    f"**{pac_ex_atual.get('identificacao', '')}**"
+                )
+            with be2:
+                anexar_exames_antigos = st.checkbox(
+                    "Anexar aos anteriores",
+                    value=True,
+                    key="chk_anexar_exames_pac",
+                    help="Desmarque se quiser substituir os exames antigos pelos novos.",
+                )
+            with be3:
+                if st.button("✖ Desvincular", key="btn_desvincular_pac_ex", use_container_width=True):
+                    st.session_state.pop("paciente_ativo_geral", None)
+                    st.rerun()
     with st.container(border=True):
         c_ex1, c_ex2 = st.columns([4.5, 0.5])
         with c_ex1:
@@ -3748,7 +3818,13 @@ elif pagina == "🧪 Extrator de Exames":
                     registrar_historico("Extrator de Exames", "Exames Complementares", out_ex)
                     pac_geral = st.session_state.get("paciente_ativo_geral")
                     if pac_geral:
-                        pdb.atualizar_campos_paciente(pac_geral["id"], {"exames_recentes": out_ex})
+                        ex_antigos = (pac_geral.get("exames_recentes") or "").strip()
+                        if anexar_exames_antigos and ex_antigos:
+                            ex_final = f"{ex_antigos}\n{out_ex}"
+                        else:
+                            ex_final = out_ex
+                        pdb.atualizar_campos_paciente(pac_geral["id"], {"exames_recentes": ex_final})
+                        st.session_state["paciente_ativo_geral"]["exames_recentes"] = ex_final
                         st.toast(f"Exames salvos automaticamente no Leito {pac_geral.get('leito', '')}!")
                     if destacar_alterados:
                         prompt_alert = (
