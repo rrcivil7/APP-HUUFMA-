@@ -4264,6 +4264,7 @@ elif pagina == "🧠 Copiloto Clínico IA":
                 ):
                     st.session_state["copiloto_modo_id"] = modo["id"]
                     st.session_state.pop("out_copiloto", None)
+                    st.session_state.pop("chat_copiloto", None)
                     st.rerun()
 
     modo_sel = next((m for m in COPILOTO_MODOS if m["id"] == modo_atual_id), COPILOTO_MODOS[0])
@@ -4323,12 +4324,70 @@ elif pagina == "🧠 Copiloto Clínico IA":
                 try:
                     out_cop = chamar_ia(api_key, prompt_cop, arquivos, temperature=0.15)
                     st.session_state["out_copiloto"] = out_cop
+                    st.session_state["chat_copiloto"] = []
                     registrar_historico("Copiloto IA", modo_sel["titulo"], out_cop)
                 except Exception as e:
                     st.error(f"Erro: {e}")
 
     renderizar_saida_editavel("out_copiloto", modo_sel["titulo"], "copiloto_huufma", api_key=api_key)
 
+    # ------------------------------------------------------------------
+    # CHAT SEQUENCIAL SOBRE O CASO (MEMÓRIA CONTÍNUA DA DISCUSSÃO)
+    # ------------------------------------------------------------------
+    if modo_sel["id"] == "auditoria" and (dados_copiloto.strip() or st.session_state.get("out_copiloto")):
+        if "chat_copiloto" not in st.session_state:
+            st.session_state["chat_copiloto"] = []
+
+        st.markdown("")
+        with st.container(border=True):
+            c_ch1, c_ch2 = st.columns([4.2, 1])
+            with c_ch1:
+                st.markdown("#### 💬 Discussão Sequencial sobre o Caso")
+                st.caption("Faça perguntas em sequência (ex.: ajuste de dose renal, conduta na hipocalemia, descalonamento de ATB) — a IA lembra de todo o caso e das respostas anteriores.")
+            with c_ch2:
+                if st.session_state["chat_copiloto"]:
+                    if st.button("🧹 Limpar chat", key="btn_limpar_chat_cop", use_container_width=True):
+                        st.session_state["chat_copiloto"] = []
+                        st.rerun()
+
+            for msg_c in st.session_state["chat_copiloto"]:
+                with st.chat_message(msg_c["role"]):
+                    st.markdown(msg_c["content"])
+
+            with st.form(key="form_chat_copiloto", clear_on_submit=True):
+                pergunta_seq = st.text_input(
+                    "Sua pergunta sobre o caso:",
+                    placeholder="Ex.: Como repor potássio com segurança nesse contexto? / Qual antibiótico sugerir para descalonar o Meropenem?",
+                    label_visibility="collapsed",
+                )
+                enviar_perg = st.form_submit_button("💬 Perguntar à IA", type="primary", use_container_width=True)
+
+            if enviar_perg:
+                if not pergunta_seq.strip():
+                    st.warning("Digite uma pergunta antes de enviar.")
+                else:
+                    historico_dialogo = "\n".join(
+                        f"{'MÉDICO/INTERNO' if m['role'] == 'user' else 'COPILOTO IA'}: {m['content']}"
+                        for m in st.session_state["chat_copiloto"][-10:]
+                    )
+                    prompt_seq = (
+                        "Você é o Copiloto Clínico IA do HU-UFMA discutindo um caso internado em sequência com o médico/interno.\n"
+                        "Responda de forma objetiva, prática, estruturada em tópicos e baseada em evidências clínicas, "
+                        "considerando rigorosamente os dados do paciente, a auditoria inicial e o histórico da conversa.\n"
+                        "Não invente exames ou valores que não estejam nos dados.\n\n"
+                        f"=== DADOS DO PACIENTE ===\n{dados_copiloto[:6000]}\n\n"
+                        f"=== AUDITORIA CLÍNICA INICIAL ===\n{(st.session_state.get('out_copiloto') or '')[:4000]}\n\n"
+                        f"=== HISTÓRICO DA CONVERSA ATÉ AQUI ===\n{historico_dialogo}\n\n"
+                        f"=== NOVA PERGUNTA DO MÉDICO ===\n{pergunta_seq.strip()}"
+                    )
+                    with st.spinner("Analisando pergunta no contexto do caso..."):
+                        try:
+                            resp_seq = chamar_ia(api_key, prompt_seq, temperature=0.15)
+                            st.session_state["chat_copiloto"].append({"role": "user", "content": pergunta_seq.strip()})
+                            st.session_state["chat_copiloto"].append({"role": "assistant", "content": resp_seq})
+                            st.rerun()
+                        except Exception as e:
+                            st.error(f"Erro ao responder pergunta: {e}")
 
 # ---------------------------------------------------------------------------
 # MÓDULO 7: ACERVO DE MODELOS
