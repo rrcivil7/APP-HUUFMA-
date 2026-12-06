@@ -2647,6 +2647,65 @@ def renderizar_visualizador_arquivo(arquivo_bytes: bytes, nome_arquivo: str, key
             html_docx = _docx_para_html_preview(arquivo_bytes)
             components.html(html_docx, height=620, scrolling=True)
 
+def _texto_para_leitor_bonito(texto: str, titulo: str = "") -> str:
+    pal = PALETAS.get(
+        st.session_state.get("prefs", {}).get("paleta", "Azul Clínico HU-UFMA"),
+        PALETAS["Azul Clínico HU-UFMA"],
+    )
+    primaria = pal["primary"]
+    acento = pal["accent"]
+
+    def inline_md(s: str) -> str:
+        esc = html.escape(s)
+        esc = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", esc)
+        esc = re.sub(r"(?<!\*)\*([^*]+?)\*(?!\*)", r"<em>\1</em>", esc)
+        esc = re.sub(r"`([^`]+?)`", r"<code>\1</code>", esc)
+        return esc
+
+    partes: list[str] = []
+    for raw_line in (texto or "").splitlines():
+        ln = raw_line.strip()
+        if not ln:
+            partes.append('<div class="spacer"></div>')
+        elif re.fullmatch(r"-{3,}|\*{3,}", ln):
+            partes.append("<hr>")
+        elif ln.startswith("### "):
+            partes.append(f"<h3>{inline_md(ln[4:])}</h3>")
+        elif ln.startswith("## "):
+            partes.append(f"<h2>{inline_md(ln[3:])}</h2>")
+        elif ln.startswith("# "):
+            partes.append(f'<div class="sec-head">{inline_md(ln[2:])}</div>')
+        elif re.match(r"^[-*•]\s+", ln):
+            item_txt = re.sub(r"^[-*•]\s+", "", ln)
+            partes.append(f'<div class="bullet-item"><span class="dot">•</span><span>{inline_md(item_txt)}</span></div>')
+        else:
+            partes.append(f"<p>{inline_md(ln)}</p>")
+
+    corpo = "".join(partes) if partes else "<p><em>Nenhum conteúdo para exibir.</em></p>"
+    cab_titulo = f'<div class="reader-top"><span>📖 <strong>{html.escape(titulo)}</strong></span><span class="reader-tag">Leitura confortável</span></div>' if titulo else ""
+
+    return (
+        '<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
+        "*{box-sizing:border-box;}"
+        "body{margin:0;padding:14px;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;"
+        "background:transparent;color:#E2E8F0;font-size:14px;line-height:1.58;}"
+        f".reader-box{{background:#0F172A;border:1px solid rgba(148,163,184,0.22);border-radius:14px;padding:18px 22px;}}"
+        f".reader-top{{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:14px;border-bottom:1px solid rgba(148,163,184,0.18);font-size:13px;}}"
+        f".reader-tag{{background:rgba(56,189,248,0.14);color:#7DD3FC;border:1px solid rgba(56,189,248,0.35);padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:700;}}"
+        f".sec-head{{margin:14px 0 8px 0;padding:7px 12px;border-left:4px solid {acento};background:rgba(255,255,255,0.04);border-radius:0 8px 8px 0;font-weight:800;font-size:14.5px;color:#F8FAFC;letter-spacing:0.02em;}}"
+        f"h2{{margin:14px 0 6px 0;font-size:15px;font-weight:800;color:#F8FAFC;}}"
+        f"h3{{margin:12px 0 6px 0;font-size:13.8px;font-weight:700;color:#93C5FD;}}"
+        "p{margin:4px 0;color:#E2E8F0;word-wrap:break-word;}"
+        ".spacer{height:8px;}"
+        "hr{border:none;border-top:1px dashed rgba(148,163,184,0.25);margin:12px 0;}"
+        f".bullet-item{{display:flex;align-items:flex-start;gap:8px;margin:5px 0 5px 6px;color:#E2E8F0;}}"
+        f".bullet-item .dot{{color:{acento};font-weight:900;line-height:1.45;}}"
+        "code{background:rgba(255,255,255,0.08);padding:1px 6px;border-radius:6px;font-size:12.5px;color:#FDE68A;}"
+        "strong{color:#FFFFFF;font-weight:700;}"
+        "</style></head><body>"
+        f'<div class="reader-box">{cab_titulo}{corpo}</div>'
+        "</body></html>"
+    )
 
 def renderizar_saida_editavel(
     chave_estado: str,
