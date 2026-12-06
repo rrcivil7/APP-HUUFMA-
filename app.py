@@ -3165,9 +3165,9 @@ if pagina == "🛏️ Meus Pacientes":
             )
 
         pacientes = pdb.listar_pacientes(status=filtro_status, enfermaria=filtro_setor)
-        if not pacientes:
+if not pacientes:
             st.info("Nenhum paciente cadastrado neste filtro. Use **➕ Adicionar Paciente / Leito** acima.")
-else:
+        else:
             # --- BARRA DE VISUALIZAÇÃO DOS PACIENTES ---
             cv1, cv2 = st.columns([3.2, 1.2])
             with cv1:
@@ -3193,7 +3193,7 @@ else:
                         "Paciente": p.get("identificacao", "-"),
                         "Enfermaria": p.get("enfermaria", "-"),
                         "Admissão": str(p.get("data_admissao") or "-")[:10],
-                        "Resumo / Evolução Base": (p.get("evolucao_base") or "")[:95] + ("..." if len(p.get("evolucao_base") or "") > 95 else ""),
+                        "Resumo / Última Evolução": (p.get("ultima_evolucao") or "")[:95] + ("..." if len(p.get("ultima_evolucao") or "") > 95 else ""),
                     }
                     for p in pacientes
                 ]
@@ -3202,7 +3202,7 @@ else:
             else:
                 cols_grade = st.columns(2) if modo_vis_pac == "🗂️ Cards em 2 Colunas" else None
                 for idx_p, pac in enumerate(pacientes):
-pid = pac["id"]
+                    pid = pac["id"]
                     rasc_key = f"rascunho_dia_{pid}"
                     if rasc_key not in st.session_state:
                         st.session_state[rasc_key] = ""
@@ -3218,8 +3218,8 @@ pid = pac["id"]
 
                     titulo_pac = f"🛏️ Leito {pac['leito']} – {pac['identificacao']} ({pac.get('enfermaria', 'Sem setor')})" + (f" • {dih_txt}" if dih_txt else "")
                     with (cols_grade[idx_p % 2] if cols_grade else st.container()), (st.expander(titulo_pac, expanded=expandir_todos) if modo_vis_pac == "📋 Lista Compacta (Minimizável)" else st.container(border=True)):
-                        # Cabeçalho do Cartão do Paciente
-                        ch_info, ch_btns = st.columns([4, 1.4])
+                        # Cabeçalho do Cartão do Paciente (sem 3º nível de colunas)
+                        ch_info, cb_e1, cb_e2, cb_e3 = st.columns([4, 0.55, 0.55, 0.55])
                         with ch_info:
                             st.markdown(
                                 f"#### 🛏️ Leito {pac['leito']} — {pac['identificacao']}"
@@ -3230,70 +3230,83 @@ pid = pac["id"]
                             if pac.get("pendencias"):
                                 st.caption(f"📌 **Pendências:** {pac['pendencias']}")
 
-                        with ch_btns:
-                            cb_e1, cb_e2, cb_e3 = st.columns(3)
-                            with cb_e1:
-                                if st.button("✏️", key=f"ed_{pid}", help="Editar ficha completa", use_container_width=True):
-                                    st.session_state["_pac_editando"] = pac
-                                    st.rerun()
-                            with cb_e2:
-                                novo_st = "Alta" if filtro_status == "Internado" else "Internado"
-                                if st.button("🏥" if novo_st == "Alta" else "↩️", key=f"st_{pid}", help=f"Mover para {novo_st}", use_container_width=True):
-                                    pdb.alterar_status_paciente(pid, novo_st)
-                                    st.rerun()
-                            with cb_e3:
-                                if st.button("🗑️", key=f"dl_{pid}", help="Excluir paciente", use_container_width=True):
-                                    pdb.excluir_paciente(pid)
-                                    st.rerun()
+                        with cb_e1:
+                            if st.button("✏️", key=f"ed_{pid}", help="Editar ficha completa", use_container_width=True):
+                                st.session_state["_pac_editando"] = pac
+                                st.rerun()
+                        with cb_e2:
+                            novo_st = "Alta" if filtro_status == "Internado" else "Internado"
+                            if st.button("🏥" if novo_st == "Alta" else "↩️", key=f"st_{pid}", help=f"Mover para {novo_st}", use_container_width=True):
+                                pdb.alterar_status_paciente(pid, novo_st)
+                                st.rerun()
+                        with cb_e3:
+                            if st.button("🗑️", key=f"dl_{pid}", help="Excluir paciente", use_container_width=True):
+                                pdb.excluir_paciente(pid)
+                                st.rerun()
 
                         # ----------------------------------------------------------
-                        # CAIXA MEIO-TERMO: EVOLUÇÃO EM CONSTRUÇÃO / ATUALIZAÇÕES DO DIA
+                        # CAIXA MEIO-TERMO (evita expander dentro de expander)
                         # ----------------------------------------------------------
-                        with st.expander("📝 Meio-Termo: Evolução em Construção / Atualizações Rápidas do Dia", expanded=bool(st.session_state[rasc_key].strip())):
-                            st.caption(
-                                "Jogue anotações rápidas ao longo da visita/plantão (ex.: novos controles, exames que saíram, ajustes de droga). "
-                                "A IA incorpora tudo dinamicamente aqui antes de você gerar a evolução final."
+                        if modo_vis_pac == "📋 Lista Compacta (Minimizável)":
+                            abrir_meio = st.checkbox(
+                                "📝 Meio-Termo: Evolução em Construção / Atualizações Rápidas do Dia",
+                                value=bool(st.session_state[rasc_key].strip()),
+                                key=f"chk_meio_{pid}",
                             )
-                            nota_rapida = st.text_input(
-                                "Adicionar novidade rápida para a IA mesclar:",
-                                key=f"nota_rapida_{pid}",
-                                placeholder="Ex.: Pico febril 38.4 às 10h, iniciado Ceftriaxona 2g/dia, Hb caiu para 8.9...",
+                            ctx_meio = st.container(border=True) if abrir_meio else None
+                        else:
+                            abrir_meio = True
+                            ctx_meio = st.expander(
+                                "📝 Meio-Termo: Evolução em Construção / Atualizações Rápidas do Dia",
+                                expanded=bool(st.session_state[rasc_key].strip()),
                             )
-                            cm1, cm2 = st.columns([2.2, 1])
-                            with cm1:
-                                if st.button("⚡ Incorporar novidade ao rascunho com IA", key=f"btn_merge_{pid}", use_container_width=True):
-                                    if not nota_rapida.strip():
-                                        st.warning("Escreva uma atualização rápida acima primeiro.")
-                                    else:
-                                        prompt_merge = (
-                                            "Você está atualizando um RASCUNHO INTERMEDIÁRIO (meio-termo) de evolução hospitalar durante o dia.\n"
-                                            "Incorpore a NOVA ATUALIZAÇÃO ao RASCUNHO ATUAL de forma organizada, objetiva e cronológica, "
-                                            "mantendo todas as informações anteriores relevantes e sem inventar dados.\n"
-                                            "Se o rascunho atual estiver vazio, organize a nova atualização em tópicos clínicos claros (Controles, Intercorrências, Exames, Condutas).\n"
-                                            "Texto puro sem Markdown.\n\n"
-                                            f"CONTEXTO BASE DO LEITO:\n{pac.get('ultima_evolucao', '')[:1200]}\n\n"
-                                            f"RASCUNHO ATUAL DO DIA:\n{st.session_state[rasc_key]}\n\n"
-                                            f"NOVA ATUALIZAÇÃO A INCORPORAR:\n{nota_rapida}"
-                                        )
-                                        with st.spinner("Atualizando rascunho intermediário..."):
-                                            try:
-                                                rasc_atualizado = chamar_ia(api_key, prompt_merge, temperature=0.1)
-                                                st.session_state[rasc_key] = rasc_atualizado
-                                                st.rerun()
-                                            except Exception as e:
-                                                st.error(f"Erro: {e}")
-                            with cm2:
-                                if st.session_state[rasc_key].strip():
-                                    if st.button("🧹 Limpar rascunho", key=f"btn_clr_rasc_{pid}", use_container_width=True):
-                                        st.session_state[rasc_key] = ""
-                                        st.rerun()
 
-                            st.text_area(
-                                "Rascunho intermediário do dia (editável livremente — vai junto ao clicar em Evoluir Hoje):",
-                                key=rasc_key,
-                                height=115,
-                                placeholder="O resumo dinâmico das novidades de hoje aparece aqui...",
-                            )
+                        if abrir_meio and ctx_meio is not None:
+                            with ctx_meio:
+                                st.caption(
+                                    "Jogue anotações rápidas ao longo da visita/plantão (ex.: novos controles, exames que saíram, ajustes de droga). "
+                                    "A IA incorpora tudo dinamicamente aqui antes de você gerar a evolução final."
+                                )
+                                nota_rapida = st.text_input(
+                                    "Adicionar novidade rápida para a IA mesclar:",
+                                    key=f"nota_rapida_{pid}",
+                                    placeholder="Ex.: Pico febril 38.4 às 10h, iniciado Ceftriaxona 2g/dia, Hb caiu para 8.9...",
+                                )
+                                cm1, cm2 = st.columns([2.2, 1])
+                                with cm1:
+                                    if st.button("⚡ Incorporar novidade ao rascunho com IA", key=f"btn_merge_{pid}", use_container_width=True):
+                                        if not nota_rapida.strip():
+                                            st.warning("Escreva uma atualização rápida acima primeiro.")
+                                        else:
+                                            prompt_merge = (
+                                                "Você está atualizando um RASCUNHO INTERMEDIÁRIO (meio-termo) de evolução hospitalar durante o dia.\n"
+                                                "Incorpore a NOVA ATUALIZAÇÃO ao RASCUNHO ATUAL de forma organizada, objetiva e cronológica, "
+                                                "mantendo todas as informações anteriores relevantes e sem inventar dados.\n"
+                                                "Se o rascunho atual estiver vazio, organize a nova atualização em tópicos clínicos claros (Controles, Intercorrências, Exames, Condutas).\n"
+                                                "Texto puro sem Markdown.\n\n"
+                                                f"CONTEXTO BASE DO LEITO:\n{pac.get('ultima_evolucao', '')[:1200]}\n\n"
+                                                f"RASCUNHO ATUAL DO DIA:\n{st.session_state[rasc_key]}\n\n"
+                                                f"NOVA ATUALIZAÇÃO A INCORPORAR:\n{nota_rapida}"
+                                            )
+                                            with st.spinner("Atualizando rascunho intermediário..."):
+                                                try:
+                                                    rasc_atualizado = chamar_ia(api_key, prompt_merge, temperature=0.1)
+                                                    st.session_state[rasc_key] = rasc_atualizado
+                                                    st.rerun()
+                                                except Exception as e:
+                                                    st.error(f"Erro: {e}")
+                                with cm2:
+                                    if st.session_state[rasc_key].strip():
+                                        if st.button("🧹 Limpar rascunho", key=f"btn_clr_rasc_{pid}", use_container_width=True):
+                                            st.session_state[rasc_key] = ""
+                                            st.rerun()
+
+                                st.text_area(
+                                    "Rascunho intermediário do dia (editável livremente — vai junto ao clicar em Evoluir Hoje):",
+                                    key=rasc_key,
+                                    height=115,
+                                    placeholder="O resumo dinâmico das novidades de hoje aparece aqui...",
+                                )
 
                         # ----------------------------------------------------------
                         # BARRA DE FERRAMENTAS DO PACIENTE (TODAS AS ABAS EM 1 CLIQUE)
