@@ -4395,21 +4395,47 @@ elif pagina == "📂 Acervo de Modelos":
     cabecalho_modulo(
         "📂",
         "Acervo de Modelos do HU-UFMA",
-        "Gerencie os arquivos oficiais (.pdf, .docx, .txt) utilizados automaticamente pelo assistente.",
+        "Formulários oficiais (.pdf, .docx, .txt) utilizados automaticamente pelo assistente.",
         badge="Pasta modelos/",
     )
 
-    with st.container(border=True):
-        novos = st.file_uploader(
-            "Adicionar novos modelos ao acervo:",
-            type=["pdf", "docx", "txt"],
-            accept_multiple_files=True,
-            key="up_acervo",
-        )
-        if novos:
-            for arq in novos:
-                (MODELOS_DIR / arq.name).write_bytes(arq.getvalue())
-            st.success(f"{len(novos)} arquivo(s) salvo(s) na pasta `modelos/`.")
+    senha_admin_cfg = ""
+    try:
+        senha_admin_cfg = st.secrets.get("ADMIN_PASSWORD", "")
+    except Exception:
+        senha_admin_cfg = os.getenv("ADMIN_PASSWORD", "")
+
+    eh_admin = st.session_state.get("acervo_admin_ok", False)
+
+    with st.expander("🔒 Modo Administrador (adicionar ou remover modelos)", expanded=eh_admin):
+        if not senha_admin_cfg:
+            st.warning("Configure `ADMIN_PASSWORD` nos Secrets do Streamlit para habilitar a edição protegida.")
+        elif not eh_admin:
+            senha_dig = st.text_input("Senha de administrador:", type="password", key="inp_senha_acervo")
+            if st.button("🔓 Desbloquear edição", key="btn_unlock_acervo"):
+                if senha_dig == senha_admin_cfg:
+                    st.session_state["acervo_admin_ok"] = True
+                    st.rerun()
+                else:
+                    st.error("Senha incorreta.")
+        else:
+            st.success("🔓 Modo administrador ativo.")
+            if st.button("🔒 Bloquear edição", key="btn_lock_acervo"):
+                st.session_state["acervo_admin_ok"] = False
+                st.rerun()
+
+    if eh_admin:
+        with st.container(border=True):
+            novos = st.file_uploader(
+                "Adicionar novos modelos ao acervo:",
+                type=["pdf", "docx", "txt"],
+                accept_multiple_files=True,
+                key="up_acervo",
+            )
+            if novos:
+                for arq in novos:
+                    (MODELOS_DIR / arq.name).write_bytes(arq.getvalue())
+                st.success(f"{len(novos)} arquivo(s) salvo(s) na pasta `modelos/`.")
 
     modelos_atuais = listar_modelos_salvos()
     if not modelos_atuais:
@@ -4420,7 +4446,12 @@ elif pagina == "📂 Acervo de Modelos":
             icone_ext = "📕" if ext == ".pdf" else ("📘" if ext == ".docx" else "📄")
             tamanho_kb = arq.stat().st_size / 1024.0
             with st.container(border=True):
-                c1, c2, c3 = st.columns([5.2, 1.8, 0.8])
+                if eh_admin:
+                    c1, c2, c3 = st.columns([5.2, 1.8, 0.8])
+                else:
+                    c1, c2 = st.columns([5.8, 1.8])
+                    c3 = None
+
                 with c1:
                     st.markdown(
                         f'{icone_ext} **{arq.name}**  \n<span style="font-size:0.8rem;opacity:0.7;">{ext.lstrip(".").upper()} • {tamanho_kb:.1f} KB</span>',
@@ -4434,10 +4465,12 @@ elif pagina == "📂 Acervo de Modelos":
                         key=f"dl_{arq.name}",
                         use_container_width=True,
                     )
-                with c3:
-                    if st.button("🗑️", key=f"del_{arq.name}", use_container_width=True, help="Remover arquivo"):
-                        arq.unlink()
-                        st.rerun()
+                if c3 is not None:
+                    with c3:
+                        if st.button("🗑️", key=f"del_{arq.name}", use_container_width=True, help="Remover arquivo"):
+                            arq.unlink()
+                            st.rerun()
+
 
 
 # ---------------------------------------------------------------------------
