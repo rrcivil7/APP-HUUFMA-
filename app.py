@@ -2780,7 +2780,8 @@ def renderizar_saida_editavel(
     if status_ref:
         st.toast(status_ref)
 
-    st.markdown("")    with st.container(border=True):
+    st.markdown("")    
+    with st.container(border=True):
         c_top1, c_top2 = st.columns([3, 1.4])
         with c_top1:
             st.subheader("✅ Resultado Gerado")
