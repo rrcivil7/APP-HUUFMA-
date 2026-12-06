@@ -6,7 +6,7 @@ import json
 import os
 import re
 import textwrap
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pymupdf as fitz
@@ -3051,6 +3051,10 @@ if pagina == "🛏️ Meus Pacientes":
                             raw_json = chamar_ia(api_key, prompt_extr_pac, arqs_p, json_mode=True, temperature=0.1)
                             extraido = json.loads(raw_json)
                             if isinstance(extraido, dict):
+                                m_dih = re.search(r"(\d{1,3})\s*[º°o]?\s*DIH", f"{txt_avulso_novo} {extraido.get('ultima_evolucao', '')}", re.IGNORECASE)
+                                if m_dih:
+                                    dias_int = int(m_dih.group(1))
+                                    extraido["data_admissao"] = (date.today() - timedelta(days=dias_int)).isoformat()
                                 if extraido.get("prontuario"):
                                     extraido["prontuario"] = _only_digits(extraido["prontuario"])
                                 if extraido.get("exames_recentes"):
@@ -3104,8 +3108,12 @@ if pagina == "🛏️ Meus Pacientes":
                         dt_def = date.fromisoformat(str(base_form["data_admissao"])[:10])
                     except ValueError:
                         pass
-                f_adm = st.date_input("Admissão:", value=dt_def, format="DD/MM/YYYY")
-
+                f_adm = st.date_input(
+                    "Admissão:",
+                    value=dt_def,
+                    format="DD/MM/YYYY",
+                    key=f"adm_{editando['id'] if editando else 'novo'}_{dt_def.isoformat()}",
+                )
             f_enf_final = setor_custom.strip() if setor_escolhido == "Outro (digitar nome do setor)" else setor_escolhido
 
             f_ev = st.text_area("Última Evolução:", value=base_form.get("ultima_evolucao", ""), height=130)
