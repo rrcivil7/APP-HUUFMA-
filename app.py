@@ -3165,7 +3165,7 @@ if pagina == "🛏️ Meus Pacientes":
             )
 
         pacientes = pdb.listar_pacientes(status=filtro_status, enfermaria=filtro_setor)
-if not pacientes:
+        if not pacientes:
             st.info("Nenhum paciente cadastrado neste filtro. Use **➕ Adicionar Paciente / Leito** acima.")
         else:
             # --- BARRA DE VISUALIZAÇÃO DOS PACIENTES ---
