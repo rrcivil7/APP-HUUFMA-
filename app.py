@@ -2648,12 +2648,20 @@ def renderizar_visualizador_arquivo(arquivo_bytes: bytes, nome_arquivo: str, key
             components.html(html_docx, height=620, scrolling=True)
 
 def _texto_para_leitor_bonito(texto: str, titulo: str = "") -> str:
+    prefs_atual = st.session_state.get("prefs", {})
     pal = PALETAS.get(
-        st.session_state.get("prefs", {}).get("paleta", "Azul Clínico HU-UFMA"),
+        prefs_atual.get("paleta", "Azul Clínico HU-UFMA"),
         PALETAS["Azul Clínico HU-UFMA"],
     )
-    primaria = pal["primary"]
+    tema_claro = prefs_atual.get("tema") == "Claro"
     acento = pal["accent"]
+
+    bg_card = "#FFFFFF" if tema_claro else "#0F172A"
+    bg_sec = "#F8FAFC" if tema_claro else "#162033"
+    borda = "rgba(15, 23, 42, 0.14)" if tema_claro else "rgba(148, 163, 184, 0.22)"
+    txt_cor = "#1E293B" if tema_claro else "#E2E8F0"
+    txt_forte = "#0F172A" if tema_claro else "#FFFFFF"
+    titulo_sec_cor = pal["primary"] if tema_claro else "#7DD3FC"
 
     def inline_md(s: str) -> str:
         esc = html.escape(s)
@@ -2662,48 +2670,67 @@ def _texto_para_leitor_bonito(texto: str, titulo: str = "") -> str:
         esc = re.sub(r"`([^`]+?)`", r"<code>\1</code>", esc)
         return esc
 
-    partes: list[str] = []
+    secoes: list[tuple[str, list[str]]] = []
+    titulo_atual = ""
+    itens_atual: list[str] = []
+
     for raw_line in (texto or "").splitlines():
         ln = raw_line.strip()
-        if not ln:
-            partes.append('<div class="spacer"></div>')
-        elif re.fullmatch(r"-{3,}|\*{3,}", ln):
-            partes.append("<hr>")
-        elif ln.startswith("### "):
-            partes.append(f"<h3>{inline_md(ln[4:])}</h3>")
-        elif ln.startswith("## "):
-            partes.append(f"<h2>{inline_md(ln[3:])}</h2>")
-        elif ln.startswith("# "):
-            partes.append(f'<div class="sec-head">{inline_md(ln[2:])}</div>')
+        if not ln or re.fullmatch(r"-{3,}|\*{3,}", ln):
+            continue
+
+        if ln.startswith("### ") or ln.startswith("## ") or ln.startswith("# "):
+            if titulo_atual or itens_atual:
+                secoes.append((titulo_atual, itens_atual))
+            titulo_atual = re.sub(r"^#{1,3}\s+", "", ln)
+            itens_atual = []
         elif re.match(r"^[-*•]\s+", ln):
             item_txt = re.sub(r"^[-*•]\s+", "", ln)
-            partes.append(f'<div class="bullet-item"><span class="dot">•</span><span>{inline_md(item_txt)}</span></div>')
+            itens_atual.append(
+                f'<div class="bullet-item"><span class="dot">▸</span><div>{inline_md(item_txt)}</div></div>'
+            )
+        elif re.match(r"^\d+\.\s+", ln):
+            m_num = re.match(r"^(\d+\.)\s+(.*)$", ln)
+            itens_atual.append(
+                f'<div class="bullet-item"><span class="num">{m_num.group(1)}</span><div>{inline_md(m_num.group(2))}</div></div>'
+            )
         else:
-            partes.append(f"<p>{inline_md(ln)}</p>")
+            itens_atual.append(f"<p>{inline_md(ln)}</p>")
 
-    corpo = "".join(partes) if partes else "<p><em>Nenhum conteúdo para exibir.</em></p>"
-    cab_titulo = f'<div class="reader-top"><span>📖 <strong>{html.escape(titulo)}</strong></span><span class="reader-tag">Leitura confortável</span></div>' if titulo else ""
+    if titulo_atual or itens_atual:
+        secoes.append((titulo_atual, itens_atual))
+
+    blocos_html: list[str] = []
+    for sec_tit, sec_itens in secoes:
+        cab_sec = f'<div class="chapter-title">{inline_md(sec_tit)}</div>' if sec_tit else ""
+        corpo_sec = "".join(sec_itens)
+        blocos_html.append(f'<section class="chapter-card">{cab_sec}{corpo_sec}</section>')
+
+    conteudo_final = "".join(blocos_html) if blocos_html else "<p><em>Nenhum conteúdo para exibir.</em></p>"
+    cab_topo = (
+        f'<div class="reader-top"><span>📖 <strong>{html.escape(titulo)}</strong></span>'
+        '<span class="reader-tag">Leitura por Capítulos</span></div>'
+        if titulo
+        else ""
+    )
 
     return (
         '<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
         "*{box-sizing:border-box;}"
-        "body{margin:0;padding:14px;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;"
-        "background:transparent;color:#E2E8F0;font-size:14px;line-height:1.58;}"
-        f".reader-box{{background:#0F172A;border:1px solid rgba(148,163,184,0.22);border-radius:14px;padding:18px 22px;}}"
-        f".reader-top{{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:14px;border-bottom:1px solid rgba(148,163,184,0.18);font-size:13px;}}"
-        f".reader-tag{{background:rgba(56,189,248,0.14);color:#7DD3FC;border:1px solid rgba(56,189,248,0.35);padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:700;}}"
-        f".sec-head{{margin:14px 0 8px 0;padding:7px 12px;border-left:4px solid {acento};background:rgba(255,255,255,0.04);border-radius:0 8px 8px 0;font-weight:800;font-size:14.5px;color:#F8FAFC;letter-spacing:0.02em;}}"
-        f"h2{{margin:14px 0 6px 0;font-size:15px;font-weight:800;color:#F8FAFC;}}"
-        f"h3{{margin:12px 0 6px 0;font-size:13.8px;font-weight:700;color:#93C5FD;}}"
-        "p{margin:4px 0;color:#E2E8F0;word-wrap:break-word;}"
-        ".spacer{height:8px;}"
-        "hr{border:none;border-top:1px dashed rgba(148,163,184,0.25);margin:12px 0;}"
-        f".bullet-item{{display:flex;align-items:flex-start;gap:8px;margin:5px 0 5px 6px;color:#E2E8F0;}}"
-        f".bullet-item .dot{{color:{acento};font-weight:900;line-height:1.45;}}"
-        "code{background:rgba(255,255,255,0.08);padding:1px 6px;border-radius:6px;font-size:12.5px;color:#FDE68A;}"
-        "strong{color:#FFFFFF;font-weight:700;}"
+        "body{margin:0;padding:12px;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;"
+        f"background:transparent;color:{txt_cor};font-size:16px;line-height:1.72;}}"
+        f".reader-box{{background:{bg_card};border:1px solid {borda};border-radius:16px;padding:22px 26px;}}"
+        f".reader-top{{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid {borda};font-size:15px;color:{txt_forte};}}"
+        f".reader-tag{{background:rgba(56,189,248,0.14);color:{titulo_sec_cor};border:1px solid {acento};padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:700;}}"
+        f".chapter-card{{background:{bg_sec};border:1px solid {borda};border-left:5px solid {acento};border-radius:12px;padding:16px 20px;margin-bottom:16px;}}"
+        f".chapter-title{{font-size:18px;font-weight:800;color:{titulo_sec_cor};margin-bottom:12px;padding-bottom:8px;border-bottom:1px dashed {borda};letter-spacing:0.01em;}}"
+        f"p{{margin:8px 0;color:{txt_cor};word-wrap:break-word;}}"
+        f".bullet-item{{display:flex;align-items:flex-start;gap:10px;margin:11px 0;color:{txt_cor};}}"
+        f".bullet-item .dot,.bullet-item .num{{color:{acento};font-weight:800;line-height:1.65;flex-shrink:0;}}"
+        "code{background:rgba(128,138,156,0.16);padding:2px 7px;border-radius:6px;font-size:14px;}"
+        f"strong{{color:{txt_forte};font-weight:700;}}"
         "</style></head><body>"
-        f'<div class="reader-box">{cab_titulo}{corpo}</div>'
+        f'<div class="reader-box">{cab_topo}{conteudo_final}</div>'
         "</body></html>"
     )
 
@@ -2759,7 +2786,7 @@ def renderizar_saida_editavel(
 
         with tab_leitura:
             html_leitor = _texto_para_leitor_bonito(texto_editado, titulo_doc)
-            components.html(html_leitor, height=520, scrolling=True)
+            components.html(html_leitor, height=720, scrolling=True)
 
         
         with tab_visualizar:
