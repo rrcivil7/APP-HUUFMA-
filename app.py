@@ -652,8 +652,12 @@ ESPECIFICACOES_HUUFMA = {
         "Se o usuário não informar a quantidade exata, defina automaticamente a quantidade comercial padrão adequada ao medicamento e à posologia: "
         "ex.: '01 TUBO' ou '01 BISNAGA' para cremes/pomadas; '01 FRASCO' para gotas, colírios, sprays ou soluções; '01 CAIXA' ou '30 COMPRIMIDOS' (ou 'CONTÍNUO') para medicamentos orais de uso diário; "
         "ou o número exato de comprimidos/ampolas compatível com a duração do tratamento.\n"
-        "6. Linha da posologia (logo abaixo do medicamento, sem linha em branco): iniciar com verbo simples no infinitivo (Tomar, Passar, Aplicar, Pingar, Usar), "
-        "curta, clara, sem jargões médicos e sem repetir a via (ex.: 'Tomar 01 comprimido ao dia.' ou 'Passar na pele afetada 1 a 2 vezes ao dia.').\n"
+        "6. Linha da posologia (logo abaixo do medicamento, sem linha em branco): escreva orientações BASTANTE DIDÁTICAS, claras e fáceis para o paciente leigo entender. "
+        "Inicie com verbo simples no infinitivo (Tomar, Passar, Aplicar, Pingar, Usar), NUNCA repita 'via oral' quando já estiver sob USO ORAL, e sempre traduza horários técnicos para o dia a dia do paciente "
+        "(ex.: em vez de 'Tomar 01 comprimido via oral 01 vez ao dia', escreva 'Tomar 1 comprimido pela manhã, todos os dias.'; "
+        "em vez de '12/12h', escreva 'Tomar 1 comprimido de 12 em 12 horas (pela manhã e à noite).'; "
+        "para estatinas à noite, escreva 'Tomar 1 comprimido à noite, antes de dormir.'; "
+        "para AAS, escreva 'Tomar 1 comprimido após o almoço, todos os dias.').\n"
         "Saída exata no formato:\n"
         "NOME: \n"
         "DATA DE NASCIMENTO: \n"
@@ -1298,24 +1302,85 @@ def _copiar_estilo_run(run_origem, run_destino):
     except Exception:
         pass
 
+def _montar_linhas_receita_por_via(
+    presc_txt: str,
+    largura_chars: int = 46,
+    max_linhas_uma_via: int = 16,
+) -> tuple[list[tuple[str, bool]], list[tuple[str, bool]]]:
+    presc_limpo = re.sub(r"\[\s*A?\s*CONFIRMAR\s*\]", "01 UNIDADE", presc_txt or "", flags=re.IGNORECASE)
+    linhas_raw = [l.strip() for l in presc_limpo.splitlines() if l.strip()]
 
-def _preencher_container_receita_docx(container, kv: dict[str, str], largura_chars: int = 46, cidade_uf: str = "SÃO LUÍS/MA"):
+    blocos: list[dict] = []
+    via_atual = ""
+    for linha in linhas_raw:
+        if re.match(r"^(USO\s+[A-ZÀ-Ú\s/()-]+|VIA\s+DE\s+ADMINISTRA[ÇC][ÃA]O.*)$", linha, re.IGNORECASE):
+            via_atual = re.sub(r"^VIA\s+DE\s+ADMINISTRA[ÇC][ÃA]O\s*:?\s*", "USO ", linha, flags=re.IGNORECASE).upper()
+            continue
+
+        m_med = re.match(r"^(\d+\.\s*.+?)(?:\s*\|\s*(.+))?$", linha)
+        if m_med:
+            esq = m_med.group(1).strip().upper()
+            qtd = (m_med.group(2) or "").strip().upper()
+            if qtd:
+                n_und = max(3, largura_chars - len(esq) - len(qtd) - 2)
+                linha_med = f"{esq}{'_' * n_und} {qtd}"
+            else:
+                linha_med = esq
+            blocos.append({"via": via_atual, "linhas": [(linha_med, True)]})
+        elif blocos:
+            blocos[-1]["linhas"].append((linha, False))
+        else:
+            blocos.append({"via": via_atual, "linhas": [(linha, False)]})
+
+    def render_blocos(lista_blocos: list[dict]) -> list[tuple[str, bool]]:
+        out: list[tuple[str, bool]] = []
+        ultima_via = ""
+        for b in lista_blocos:
+            if b["via"] and b["via"] != ultima_via:
+                if out:
+                    out.append(("", False))
+                out.append((b["via"], True))
+                ultima_via = b["via"]
+            out.extend(b["linhas"])
+        return out or [("", False)]
+
+    todas = render_blocos(blocos)
+    # Se couber em uma página (até 7 medicações / max_linhas_uma_via linhas), duplica nas 2 páginas
+    if len(todas) <= max_linhas_uma_via or len(blocos) <= 1:
+        return todas, todas
+
+    # Se não couber em uma página, divide equilibradamente entre a página 1 e a página 2
+    meio = (len(blocos) + 1) // 2
+    return render_blocos(blocos[:meio]), render_blocos(blocos[meio:])
+
+
+def _encontrar_vias_no_container(container) -> list[tuple[int, int | None]]:
     paragrafos = list(container.paragraphs)
-    if not paragrafos:
-        return False
-
-    idx_nome = None
-    idx_data = None
+    vias: list[tuple[int, int | None]] = []
+    idx_nome_atual = None
     for i, p in enumerate(paragrafos):
         txt_up = p.text.strip().upper()
         if txt_up.startswith("NOME:"):
-            idx_nome = i
-        elif "SÃO LUÍS/MA" in txt_up or "SAO LUIS/MA" in txt_up:
-            idx_data = i
+            if idx_nome_atual is not None:
+                vias.append((idx_nome_atual, None))
+            idx_nome_atual = i
+        elif idx_nome_atual is not None and ("SÃO LUÍS/MA" in txt_up or "SAO LUIS/MA" in txt_up):
+            vias.append((idx_nome_atual, i))
+            idx_nome_atual = None
+    if idx_nome_atual is not None:
+        vias.append((idx_nome_atual, None))
+    return vias
 
-    if idx_nome is None:
-        return False
 
+def _preencher_uma_via_no_container(
+    container,
+    idx_nome: int,
+    idx_data: int | None,
+    kv: dict[str, str],
+    linhas_formatadas: list[tuple[str, bool]],
+    cidade_uf: str = "SÃO LUÍS/MA",
+):
+    paragrafos = list(container.paragraphs)
     p_nome = paragrafos[idx_nome]
     run_ref = p_nome.runs[0] if p_nome.runs else None
     nome_pac = _sanitizar_nome_paciente(kv.get("NOME") or kv.get("PACIENTE") or "").upper()
@@ -1340,43 +1405,15 @@ def _preencher_container_receita_docx(container, kv: dict[str, str], largura_cha
 
     idx_inicio_presc = idx_nome + 1
     idx_fim_presc = idx_data if idx_data is not None else len(paragrafos)
+    # Detecta SOMENTE a linha de assinatura (formada apenas por underlines), nunca os medicamentos de exemplo
     for j in range(idx_inicio_presc, idx_fim_presc):
-        if "_____" in paragrafos[j].text:
+        if re.fullmatch(r"_{5,}", paragrafos[j].text.strip()):
             idx_fim_presc = j
             break
 
     p_modelo_item = paragrafos[idx_inicio_presc] if idx_inicio_presc < idx_fim_presc else p_nome
     run_item_ref = p_modelo_item.runs[0] if p_modelo_item.runs else run_ref
     pPr_modelo = copy.deepcopy(p_modelo_item._p.pPr) if p_modelo_item._p.pPr is not None else None
-
-    presc_txt = kv.get("PRESCRIÇÃO", kv.get("PRESCRICAO", ""))
-    presc_limpo = re.sub(r"\[\s*A?\s*CONFIRMAR\s*\]", "01 UNIDADE", presc_txt or "", flags=re.IGNORECASE)
-    linhas_raw = [l.strip() for l in presc_limpo.splitlines() if l.strip()]
-
-    linhas_formatadas: list[tuple[str, bool]] = []
-    for linha in linhas_raw:
-        if re.match(r"^(USO\s+[A-ZÀ-Ú\s/()-]+|VIA\s+DE\s+ADMINISTRA[ÇC][ÃA]O.*)$", linha, re.IGNORECASE):
-            via_titulo = re.sub(r"^VIA\s+DE\s+ADMINISTRA[ÇC][ÃA]O\s*:?\s*", "USO ", linha, flags=re.IGNORECASE).upper()
-            if linhas_formatadas:
-                linhas_formatadas.append(("", False))
-            linhas_formatadas.append((via_titulo, True))
-            continue
-
-        m_med = re.match(r"^(\d+\.\s*.+?)(?:\s*\|\s*(.+))?$", linha)
-        if m_med:
-            esq = m_med.group(1).strip().upper()
-            qtd = (m_med.group(2) or "").strip().upper()
-            if qtd:
-                n_und = max(3, largura_chars - len(esq) - len(qtd) - 2)
-                linhas_formatadas.append((f"{esq}{'_' * n_und} {qtd}", True))
-            else:
-                linhas_formatadas.append((esq, True))
-            continue
-
-        linhas_formatadas.append((linha, False))
-
-    if not linhas_formatadas:
-        linhas_formatadas = [("", False)]
 
     p_ancora = paragrafos[idx_inicio_presc] if idx_inicio_presc < idx_fim_presc else None
     for k in range(idx_fim_presc - 1, idx_inicio_presc, -1):
@@ -1406,8 +1443,6 @@ def _preencher_container_receita_docx(container, kv: dict[str, str], largura_cha
                 novo_p = container.add_paragraph("")
             aplicar_linha_no_paragrafo(novo_p, texto_l, negrito)
 
-    return True
-
 
 def preencher_docx_modelo(modelo_bytes: bytes, conteudo_gerado: str, dados_id: dict, api_key: str, cidade_uf: str = "SÃO LUÍS/MA"):
     try:
@@ -1434,21 +1469,42 @@ def preencher_docx_modelo(modelo_bytes: bytes, conteudo_gerado: str, dados_id: d
         if v and k.upper() not in kv:
             kv[k.upper()] = str(v)
 
+    presc_txt = kv.get("PRESCRIÇÃO", kv.get("PRESCRICAO", ""))
     preenchido = False
+
+    # Caso 1: Modelo em tabela (ex.: 2 colunas lado a lado)
+    celulas_com_via = []
     celulas_visitadas = set()
+    largura_tab = 44
     for tabela in doc.tables:
-        n_cols = len(tabela.columns)
-        largura_est = 44 if n_cols >= 2 else 78
+        largura_tab = 44 if len(tabela.columns) >= 2 else 65
         for linha in tabela.rows:
             for celula in linha.cells:
                 if id(celula._tc) in celulas_visitadas:
                     continue
                 celulas_visitadas.add(id(celula._tc))
-                if _preencher_container_receita_docx(celula, kv, largura_chars=largura_est, cidade_uf=cidade_uf):
-                    preenchido = True
+                vias_c = _encontrar_vias_no_container(celula)
+                if vias_c:
+                    celulas_com_via.append((celula, vias_c))
 
+    if celulas_com_via:
+        linhas_v1, linhas_v2 = _montar_linhas_receita_por_via(presc_txt, largura_chars=largura_tab)
+        for idx_c, (celula, vias_c) in enumerate(celulas_com_via):
+            linhas_usar = linhas_v1 if idx_c == 0 else linhas_v2
+            for idx_n, idx_d in reversed(vias_c):
+                _preencher_uma_via_no_container(celula, idx_n, idx_d, kv, linhas_usar, cidade_uf=cidade_uf)
+        preenchido = True
+
+    # Caso 2: Modelo em páginas sequenciais no corpo do documento (como o seu RECEITUÁRIO COMUM.docx)
     if not preenchido:
-        if _preencher_container_receita_docx(doc, kv, largura_chars=65, cidade_uf=cidade_uf):
+        vias_doc = _encontrar_vias_no_container(doc)
+        if vias_doc:
+            linhas_v1, linhas_v2 = _montar_linhas_receita_por_via(presc_txt, largura_chars=65)
+            # Preenche de baixo para cima para não deslocar os índices da 1ª página
+            for pos in range(len(vias_doc) - 1, -1, -1):
+                idx_n, idx_d = vias_doc[pos]
+                linhas_usar = linhas_v1 if pos == 0 else linhas_v2
+                _preencher_uma_via_no_container(doc, idx_n, idx_d, kv, linhas_usar, cidade_uf=cidade_uf)
             preenchido = True
 
     if preenchido:
