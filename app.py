@@ -3167,8 +3167,41 @@ if pagina == "🛏️ Meus Pacientes":
         pacientes = pdb.listar_pacientes(status=filtro_status, enfermaria=filtro_setor)
         if not pacientes:
             st.info("Nenhum paciente cadastrado neste filtro. Use **➕ Adicionar Paciente / Leito** acima.")
-        else:
-            for pac in pacientes:
+else:
+            # --- BARRA DE VISUALIZAÇÃO DOS PACIENTES ---
+            cv1, cv2 = st.columns([3.2, 1.2])
+            with cv1:
+                modo_vis_pac = st.radio(
+                    "Modo de visualização:",
+                    ["📋 Lista Compacta (Minimizável)", "🗂️ Cards em 2 Colunas", "📊 Mapa de Leitos (Tabela)"],
+                    horizontal=True,
+                    key="modo_vis_pacientes",
+                    label_visibility="collapsed",
+                )
+            with cv2:
+                expandir_todos = st.toggle(
+                    "Expandir todos",
+                    value=False,
+                    key="toggle_expandir_pac",
+                    disabled=(modo_vis_pac != "📋 Lista Compacta (Minimizável)"),
+                )
+
+            if modo_vis_pac == "📊 Mapa de Leitos (Tabela)":
+                linhas_tabela = [
+                    {
+                        "Leito": p.get("leito", "-"),
+                        "Paciente": p.get("identificacao", "-"),
+                        "Enfermaria": p.get("enfermaria", "-"),
+                        "Admissão": str(p.get("data_admissao") or "-")[:10],
+                        "Resumo / Evolução Base": (p.get("evolucao_base") or "")[:95] + ("..." if len(p.get("evolucao_base") or "") > 95 else ""),
+                    }
+                    for p in pacientes
+                ]
+                st.dataframe(linhas_tabela, use_container_width=True, hide_index=True)
+                st.caption("💡 Para evoluir, editar ou abrir no Copiloto, mude para **Lista Compacta** ou **Cards** acima.")
+            else:
+                cols_grade = st.columns(2) if modo_vis_pac == "🗂️ Cards em 2 Colunas" else None
+                for idx_p, pac in enumerate(pacientes):
                 pid = pac["id"]
                 rasc_key = f"rascunho_dia_{pid}"
                 if rasc_key not in st.session_state:
@@ -3183,7 +3216,8 @@ if pagina == "🛏️ Meus Pacientes":
                     except ValueError:
                         pass
 
-                with st.container(border=True):
+            titulo_pac = f"🛏️ Leito {pac['leito']} – {pac['identificacao']} ({pac.get('enfermaria', 'Sem setor')})" + (f" • {dih_txt}" if dih_txt else "")
+            with (cols_grade[idx_p % 2] if cols_grade else st.container()), (st.expander(titulo_pac, expanded=expandir_todos) if modo_vis_pac == "📋 Lista Compacta (Minimizável)" else st.container(border=True)):
                     # Cabeçalho do Cartão do Paciente
                     ch_info, ch_btns = st.columns([4, 1.4])
                     with ch_info:
