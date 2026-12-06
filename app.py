@@ -2739,11 +2739,9 @@ def renderizar_saida_editavel(
             txt_atual_len = len(st.session_state[chave_estado])
             st.caption(f"📏 {txt_atual_len} caracteres • {len(st.session_state[chave_estado].splitlines())} linhas")
 
-        if status_ref:
-            st.success(status_ref)
-
-        tab_copiar, tab_editar, tab_visualizar, tab_refinar = st.tabs([
+        tab_copiar, tab_leitura, tab_editar, tab_visualizar, tab_refinar = st.tabs([
             "📋 Copiar para o AGHU (1 clique)",
+            "📖 Leitura Formatada",
             "✏️ Editar manualmente",
             "👁️ Visualizar & Imprimir",
             "✨ Refinar com IA",
@@ -2751,7 +2749,7 @@ def renderizar_saida_editavel(
 
         with tab_editar:
             texto_editado = st.text_area(
-                "Edite livremente (as alterações refletem imediatamente na cópia, visualização e download):",
+                "Edite livremente (as alterações refletem imediatamente na cópia, leitura, visualização e download):",
                 key=chave_estado,
                 height=350,
             )
@@ -2759,6 +2757,11 @@ def renderizar_saida_editavel(
         with tab_copiar:
             st.code(texto_editado, language=None)
 
+        with tab_leitura:
+            html_leitor = _texto_para_leitor_bonito(texto_editado, titulo_doc)
+            components.html(html_leitor, height=520, scrolling=True)
+
+        
         with tab_visualizar:
             texto_esc = html.escape(texto_editado)
             html_texto_print = (
