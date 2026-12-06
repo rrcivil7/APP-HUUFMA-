@@ -3202,129 +3202,129 @@ else:
             else:
                 cols_grade = st.columns(2) if modo_vis_pac == "🗂️ Cards em 2 Colunas" else None
                 for idx_p, pac in enumerate(pacientes):
-                pid = pac["id"]
-                rasc_key = f"rascunho_dia_{pid}"
-                if rasc_key not in st.session_state:
-                    st.session_state[rasc_key] = ""
-
-                dih_txt = ""
-                if pac.get("data_admissao"):
-                    try:
-                        dt_adm = date.fromisoformat(str(pac["data_admissao"])[:10])
-                        dih_n = max(0, (date.today() - dt_adm).days)
-                        dih_txt = f"{dih_n}º DIH (Adm {dt_adm.strftime('%d/%m')})"
-                    except ValueError:
-                        pass
-
-            titulo_pac = f"🛏️ Leito {pac['leito']} – {pac['identificacao']} ({pac.get('enfermaria', 'Sem setor')})" + (f" • {dih_txt}" if dih_txt else "")
-            with (cols_grade[idx_p % 2] if cols_grade else st.container()), (st.expander(titulo_pac, expanded=expandir_todos) if modo_vis_pac == "📋 Lista Compacta (Minimizável)" else st.container(border=True)):
-                    # Cabeçalho do Cartão do Paciente
-                    ch_info, ch_btns = st.columns([4, 1.4])
-                    with ch_info:
-                        st.markdown(
-                            f"#### 🛏️ Leito {pac['leito']} — {pac['identificacao']}"
-                            + (f"  \n`Pront: {pac['prontuario']}`" if pac.get("prontuario") else "")
-                            + f" • **{pac.get('enfermaria', 'Sem setor')}**"
-                            + (f" • **{dih_txt}**" if dih_txt else "")
-                        )
-                        if pac.get("pendencias"):
-                            st.caption(f"📌 **Pendências:** {pac['pendencias']}")
-
-                    with ch_btns:
-                        cb_e1, cb_e2, cb_e3 = st.columns(3)
-                        with cb_e1:
-                            if st.button("✏️", key=f"ed_{pid}", help="Editar ficha completa", use_container_width=True):
-                                st.session_state["_pac_editando"] = pac
-                                st.rerun()
-                        with cb_e2:
-                            novo_st = "Alta" if filtro_status == "Internado" else "Internado"
-                            if st.button("🏥" if novo_st == "Alta" else "↩️", key=f"st_{pid}", help=f"Mover para {novo_st}", use_container_width=True):
-                                pdb.alterar_status_paciente(pid, novo_st)
-                                st.rerun()
-                        with cb_e3:
-                            if st.button("🗑️", key=f"dl_{pid}", help="Excluir paciente", use_container_width=True):
-                                pdb.excluir_paciente(pid)
-                                st.rerun()
-
-                    # ----------------------------------------------------------
-                    # CAIXA MEIO-TERMO: EVOLUÇÃO EM CONSTRUÇÃO / ATUALIZAÇÕES DO DIA
-                    # ----------------------------------------------------------
-                    with st.expander("📝 Meio-Termo: Evolução em Construção / Atualizações Rápidas do Dia", expanded=bool(st.session_state[rasc_key].strip())):
-                        st.caption(
-                            "Jogue anotações rápidas ao longo da visita/plantão (ex.: novos controles, exames que saíram, ajustes de droga). "
-                            "A IA incorpora tudo dinamicamente aqui antes de você gerar a evolução final."
-                        )
-                        nota_rapida = st.text_input(
-                            "Adicionar novidade rápida para a IA mesclar:",
-                            key=f"nota_rapida_{pid}",
-                            placeholder="Ex.: Pico febril 38.4 às 10h, iniciado Ceftriaxona 2g/dia, Hb caiu para 8.9...",
-                        )
-                        cm1, cm2 = st.columns([2.2, 1])
-                        with cm1:
-                            if st.button("⚡ Incorporar novidade ao rascunho com IA", key=f"btn_merge_{pid}", use_container_width=True):
-                                if not nota_rapida.strip():
-                                    st.warning("Escreva uma atualização rápida acima primeiro.")
-                                else:
-                                    prompt_merge = (
-                                        "Você está atualizando um RASCUNHO INTERMEDIÁRIO (meio-termo) de evolução hospitalar durante o dia.\n"
-                                        "Incorpore a NOVA ATUALIZAÇÃO ao RASCUNHO ATUAL de forma organizada, objetiva e cronológica, "
-                                        "mantendo todas as informações anteriores relevantes e sem inventar dados.\n"
-                                        "Se o rascunho atual estiver vazio, organize a nova atualização em tópicos clínicos claros (Controles, Intercorrências, Exames, Condutas).\n"
-                                        "Texto puro sem Markdown.\n\n"
-                                        f"CONTEXTO BASE DO LEITO:\n{pac.get('ultima_evolucao', '')[:1200]}\n\n"
-                                        f"RASCUNHO ATUAL DO DIA:\n{st.session_state[rasc_key]}\n\n"
-                                        f"NOVA ATUALIZAÇÃO A INCORPORAR:\n{nota_rapida}"
-                                    )
-                                    with st.spinner("Atualizando rascunho intermediário..."):
-                                        try:
-                                            rasc_atualizado = chamar_ia(api_key, prompt_merge, temperature=0.1)
-                                            st.session_state[rasc_key] = rasc_atualizado
-                                            st.rerun()
-                                        except Exception as e:
-                                            st.error(f"Erro: {e}")
-                        with cm2:
-                            if st.session_state[rasc_key].strip():
-                                if st.button("🧹 Limpar rascunho", key=f"btn_clr_rasc_{pid}", use_container_width=True):
-                                    st.session_state[rasc_key] = ""
+                    pid = pac["id"]
+                    rasc_key = f"rascunho_dia_{pid}"
+                    if rasc_key not in st.session_state:
+                        st.session_state[rasc_key] = ""
+    
+                    dih_txt = ""
+                    if pac.get("data_admissao"):
+                        try:
+                            dt_adm = date.fromisoformat(str(pac["data_admissao"])[:10])
+                            dih_n = max(0, (date.today() - dt_adm).days)
+                            dih_txt = f"{dih_n}º DIH (Adm {dt_adm.strftime('%d/%m')})"
+                        except ValueError:
+                            pass
+    
+                titulo_pac = f"🛏️ Leito {pac['leito']} – {pac['identificacao']} ({pac.get('enfermaria', 'Sem setor')})" + (f" • {dih_txt}" if dih_txt else "")
+                with (cols_grade[idx_p % 2] if cols_grade else st.container()), (st.expander(titulo_pac, expanded=expandir_todos) if modo_vis_pac == "📋 Lista Compacta (Minimizável)" else st.container(border=True)):
+                        # Cabeçalho do Cartão do Paciente
+                        ch_info, ch_btns = st.columns([4, 1.4])
+                        with ch_info:
+                            st.markdown(
+                                f"#### 🛏️ Leito {pac['leito']} — {pac['identificacao']}"
+                                + (f"  \n`Pront: {pac['prontuario']}`" if pac.get("prontuario") else "")
+                                + f" • **{pac.get('enfermaria', 'Sem setor')}**"
+                                + (f" • **{dih_txt}**" if dih_txt else "")
+                            )
+                            if pac.get("pendencias"):
+                                st.caption(f"📌 **Pendências:** {pac['pendencias']}")
+    
+                        with ch_btns:
+                            cb_e1, cb_e2, cb_e3 = st.columns(3)
+                            with cb_e1:
+                                if st.button("✏️", key=f"ed_{pid}", help="Editar ficha completa", use_container_width=True):
+                                    st.session_state["_pac_editando"] = pac
                                     st.rerun()
-
-                        st.text_area(
-                            "Rascunho intermediário do dia (editável livremente — vai junto ao clicar em Evoluir Hoje):",
-                            key=rasc_key,
-                            height=115,
-                            placeholder="O resumo dinâmico das novidades de hoje aparece aqui...",
-                        )
-
-                    # ----------------------------------------------------------
-                    # BARRA DE FERRAMENTAS DO PACIENTE (TODAS AS ABAS EM 1 CLIQUE)
-                    # ----------------------------------------------------------
-                    st.caption("⚡ **Ações rápidas com os dados deste paciente:**")
-                    contexto_pac = pdb.montar_contexto_completo_paciente(pac, st.session_state[rasc_key])
-
-                    ac1, ac2, ac3, ac4, ac5 = st.columns(5)
-                    with ac1:
-                        if st.button("🩺 Evoluir Hoje", key=f"go_ev_{pid}", type="primary", use_container_width=True):
-                            st.session_state["paciente_ativo_ev"] = pac
-                            st.session_state["_prefill_ev_ref"] = pac.get("ultima_evolucao", "")
-                            st.session_state["_prefill_ev_hoje"] = st.session_state[rasc_key]
-                            st.session_state["_ir_para_modulo"] = "🩺 Evoluções (CM / CC)"
-                            st.rerun()
-                    with ac2:
-                        if st.button("💊 Receituário", key=f"go_rec_{pid}", use_container_width=True):
-                            st.session_state["paciente_ativo_geral"] = pac
-                            navegar_com_dados("💊 Receituários", "_prefill_rec_meds", contexto_pac)
-                    with ac3:
-                        if st.button("📋 APAC / Exame", key=f"go_doc_{pid}", use_container_width=True):
-                            st.session_state["paciente_ativo_geral"] = pac
-                            navegar_com_dados("📋 Documentos Administrativos", "_prefill_doc_bruto", contexto_pac)
-                    with ac4:
-                        if st.button("🧪 Exames", key=f"go_ex_{pid}", use_container_width=True):
-                            st.session_state["paciente_ativo_geral"] = pac
-                            navegar_com_dados("🧪 Extrator de Exames", "_prefill_ex_texto", pac.get("exames_recentes", ""))
-                    with ac5:
-                        if st.button("🧠 Copiloto IA", key=f"go_cop_{pid}", use_container_width=True):
-                            st.session_state["paciente_ativo_geral"] = pac
-                            navegar_com_dados("🧠 Copiloto Clínico IA", "_prefill_copiloto", contexto_pac)
+                            with cb_e2:
+                                novo_st = "Alta" if filtro_status == "Internado" else "Internado"
+                                if st.button("🏥" if novo_st == "Alta" else "↩️", key=f"st_{pid}", help=f"Mover para {novo_st}", use_container_width=True):
+                                    pdb.alterar_status_paciente(pid, novo_st)
+                                    st.rerun()
+                            with cb_e3:
+                                if st.button("🗑️", key=f"dl_{pid}", help="Excluir paciente", use_container_width=True):
+                                    pdb.excluir_paciente(pid)
+                                    st.rerun()
+    
+                        # ----------------------------------------------------------
+                        # CAIXA MEIO-TERMO: EVOLUÇÃO EM CONSTRUÇÃO / ATUALIZAÇÕES DO DIA
+                        # ----------------------------------------------------------
+                        with st.expander("📝 Meio-Termo: Evolução em Construção / Atualizações Rápidas do Dia", expanded=bool(st.session_state[rasc_key].strip())):
+                            st.caption(
+                                "Jogue anotações rápidas ao longo da visita/plantão (ex.: novos controles, exames que saíram, ajustes de droga). "
+                                "A IA incorpora tudo dinamicamente aqui antes de você gerar a evolução final."
+                            )
+                            nota_rapida = st.text_input(
+                                "Adicionar novidade rápida para a IA mesclar:",
+                                key=f"nota_rapida_{pid}",
+                                placeholder="Ex.: Pico febril 38.4 às 10h, iniciado Ceftriaxona 2g/dia, Hb caiu para 8.9...",
+                            )
+                            cm1, cm2 = st.columns([2.2, 1])
+                            with cm1:
+                                if st.button("⚡ Incorporar novidade ao rascunho com IA", key=f"btn_merge_{pid}", use_container_width=True):
+                                    if not nota_rapida.strip():
+                                        st.warning("Escreva uma atualização rápida acima primeiro.")
+                                    else:
+                                        prompt_merge = (
+                                            "Você está atualizando um RASCUNHO INTERMEDIÁRIO (meio-termo) de evolução hospitalar durante o dia.\n"
+                                            "Incorpore a NOVA ATUALIZAÇÃO ao RASCUNHO ATUAL de forma organizada, objetiva e cronológica, "
+                                            "mantendo todas as informações anteriores relevantes e sem inventar dados.\n"
+                                            "Se o rascunho atual estiver vazio, organize a nova atualização em tópicos clínicos claros (Controles, Intercorrências, Exames, Condutas).\n"
+                                            "Texto puro sem Markdown.\n\n"
+                                            f"CONTEXTO BASE DO LEITO:\n{pac.get('ultima_evolucao', '')[:1200]}\n\n"
+                                            f"RASCUNHO ATUAL DO DIA:\n{st.session_state[rasc_key]}\n\n"
+                                            f"NOVA ATUALIZAÇÃO A INCORPORAR:\n{nota_rapida}"
+                                        )
+                                        with st.spinner("Atualizando rascunho intermediário..."):
+                                            try:
+                                                rasc_atualizado = chamar_ia(api_key, prompt_merge, temperature=0.1)
+                                                st.session_state[rasc_key] = rasc_atualizado
+                                                st.rerun()
+                                            except Exception as e:
+                                                st.error(f"Erro: {e}")
+                            with cm2:
+                                if st.session_state[rasc_key].strip():
+                                    if st.button("🧹 Limpar rascunho", key=f"btn_clr_rasc_{pid}", use_container_width=True):
+                                        st.session_state[rasc_key] = ""
+                                        st.rerun()
+    
+                            st.text_area(
+                                "Rascunho intermediário do dia (editável livremente — vai junto ao clicar em Evoluir Hoje):",
+                                key=rasc_key,
+                                height=115,
+                                placeholder="O resumo dinâmico das novidades de hoje aparece aqui...",
+                            )
+    
+                        # ----------------------------------------------------------
+                        # BARRA DE FERRAMENTAS DO PACIENTE (TODAS AS ABAS EM 1 CLIQUE)
+                        # ----------------------------------------------------------
+                        st.caption("⚡ **Ações rápidas com os dados deste paciente:**")
+                        contexto_pac = pdb.montar_contexto_completo_paciente(pac, st.session_state[rasc_key])
+    
+                        ac1, ac2, ac3, ac4, ac5 = st.columns(5)
+                        with ac1:
+                            if st.button("🩺 Evoluir Hoje", key=f"go_ev_{pid}", type="primary", use_container_width=True):
+                                st.session_state["paciente_ativo_ev"] = pac
+                                st.session_state["_prefill_ev_ref"] = pac.get("ultima_evolucao", "")
+                                st.session_state["_prefill_ev_hoje"] = st.session_state[rasc_key]
+                                st.session_state["_ir_para_modulo"] = "🩺 Evoluções (CM / CC)"
+                                st.rerun()
+                        with ac2:
+                            if st.button("💊 Receituário", key=f"go_rec_{pid}", use_container_width=True):
+                                st.session_state["paciente_ativo_geral"] = pac
+                                navegar_com_dados("💊 Receituários", "_prefill_rec_meds", contexto_pac)
+                        with ac3:
+                            if st.button("📋 APAC / Exame", key=f"go_doc_{pid}", use_container_width=True):
+                                st.session_state["paciente_ativo_geral"] = pac
+                                navegar_com_dados("📋 Documentos Administrativos", "_prefill_doc_bruto", contexto_pac)
+                        with ac4:
+                            if st.button("🧪 Exames", key=f"go_ex_{pid}", use_container_width=True):
+                                st.session_state["paciente_ativo_geral"] = pac
+                                navegar_com_dados("🧪 Extrator de Exames", "_prefill_ex_texto", pac.get("exames_recentes", ""))
+                        with ac5:
+                            if st.button("🧠 Copiloto IA", key=f"go_cop_{pid}", use_container_width=True):
+                                st.session_state["paciente_ativo_geral"] = pac
+                                navegar_com_dados("🧠 Copiloto Clínico IA", "_prefill_copiloto", contexto_pac)
 elif pagina == "🩺 Evoluções (CM / CC)":
     consumir_prefill("_prefill_ev_ref", "inp_ev_referencia")
     consumir_prefill("_prefill_ev_hoje", "inp_ev_novidades")
